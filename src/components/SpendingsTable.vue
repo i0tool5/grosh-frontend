@@ -42,7 +42,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['add', 'delete', 'load-more']);
+const emit = defineEmits(['add', 'edit', 'delete', 'load-more']);
 
 const tableBody = useTemplateRef('spendings-body');
 
@@ -324,7 +324,11 @@ watch(
             </tr>
 
             <template v-else>
-              <tr v-for="row in displayRows" :key="row.id" class="tx-row">
+              <tr
+                v-for="row in displayRows"
+                :key="row.id"
+                class="tx-row"
+              >
                 <td class="c-index">
                   <span class="row-index mono">{{ row.position }}</span>
                 </td>
@@ -366,10 +370,18 @@ watch(
 
                 <td class="c-act">
                   <button
+                    class="row-act"
+                    :aria-label="`Edit ${row.description || row.typeLabel}`"
+                    title="Edit spending"
+                    @click.stop="emit('edit', row)"
+                  >
+                    <AppIcon name="pen" :size="15" />
+                  </button>
+                  <button
                     class="row-act danger"
                     :aria-label="`Delete ${row.description || row.typeLabel}`"
                     title="Delete spending"
-                    @click="emit('delete', row)"
+                    @click.stop="emit('delete', row)"
                   >
                     <AppIcon name="trash" :size="15" />
                   </button>
@@ -575,8 +587,9 @@ tbody tr:last-child td {
 }
 
 .c-act {
-  width: 56px;
+  width: 92px;
   text-align: right;
+  white-space: nowrap;
 }
 
 .row-act {
@@ -596,6 +609,16 @@ tbody tr:last-child td {
 .tx-row:focus-within .row-act,
 .row-act:focus-visible {
   opacity: 1;
+}
+
+.row-act + .row-act {
+  margin-left: 6px;
+}
+
+.row-act:not(.danger):hover {
+  border-color: rgba(59, 227, 162, 0.32);
+  background: rgba(59, 227, 162, 0.1);
+  color: var(--mint2);
 }
 
 .row-act.danger:hover {
@@ -897,7 +920,7 @@ tbody tr:last-child td {
   }
 
   .c-act {
-    width: 42px;
+    width: 68px;
   }
 
   .toolbar {

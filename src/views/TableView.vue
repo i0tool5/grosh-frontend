@@ -15,6 +15,7 @@ import AddSpendingModal from '@/components/AddSpendingModal.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import BrandMark from '@/components/BrandMark.vue';
 import DeleteSpendingModal from '@/components/DeleteSpendingModal.vue';
+import EditSpendingModal from '@/components/EditSpendingModal.vue';
 import ErrorBanner from '@/components/ErrorBanner.vue';
 import SpendingsHeader from '@/components/SpendingsHeader.vue';
 import SpendingsTable from '@/components/SpendingsTable.vue';
@@ -28,6 +29,7 @@ const total = ref(0);
 const loading = ref(false);
 const error = ref('');
 const pendingDelete = ref(null);
+const pendingEdit = ref(null);
 const showAddModal = ref(false);
 const search = ref('');
 
@@ -125,12 +127,25 @@ function cancelDelete() {
   pendingDelete.value = null;
 }
 
+function requestEdit(entry) {
+  pendingEdit.value = entry;
+}
+
+function cancelEdit() {
+  pendingEdit.value = null;
+}
+
 function closeAddModal() {
   showAddModal.value = false;
 }
 
 function onSpendingAdded() {
   showAddModal.value = false;
+  loadSpendings();
+}
+
+function onSpendingUpdated() {
+  pendingEdit.value = null;
   loadSpendings();
 }
 
@@ -251,6 +266,7 @@ function logout() {
           :total="total"
           :search="search"
           @add="showAddModal = true"
+          @edit="requestEdit"
           @delete="requestDelete"
           @load-more="loadMore"
         />
@@ -261,6 +277,13 @@ function logout() {
       v-if="showAddModal"
       @added="onSpendingAdded"
       @cancel="closeAddModal"
+    />
+
+    <EditSpendingModal
+      v-if="pendingEdit"
+      :entry="pendingEdit"
+      @updated="onSpendingUpdated"
+      @cancel="cancelEdit"
     />
 
     <DeleteSpendingModal

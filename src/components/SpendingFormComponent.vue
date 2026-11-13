@@ -1,13 +1,22 @@
 <script setup>
-import { onMounted, reactive, ref, useTemplateRef } from 'vue';
+import { computed, onMounted, reactive, ref, useTemplateRef } from 'vue';
 import { useRouter } from 'vue-router';
 
 import AppIcon from '@/components/AppIcon.vue';
 import { ApiError, apiFetch } from '@/utils/api';
 
+const props = defineProps({
+  entry: {
+    type: Object,
+    default: null,
+  },
+});
+
 const router = useRouter();
 
 const emit = defineEmits(['update', 'cancel']);
+
+const isEdit = computed(() => props.entry != null);
 
 const TYPE_SUGGESTIONS = [
   'Food',
@@ -28,11 +37,14 @@ function todayString() {
 }
 
 const spending = reactive({
-  date: todayString(),
-  type: '',
-  description: '',
-  amount: '',
-  tags: '',
+  date: props.entry ? String(props.entry.date ?? '') : todayString(),
+  type: String(props.entry?.type ?? ''),
+  description: String(props.entry?.description ?? null),
+  amount: props.entry?.amount != null ? String(props.entry.amount) : '',
+  tags: (Array.isArray(props.entry?.tags) ? props.entry.tags : [])
+    .map((tag) => String(tag).trim())
+    .filter((tag) => tag.length > 0)
+    .join(', '),
 });
 
 const sending = ref(false);
@@ -91,12 +103,23 @@ async function sendSpending() {
       .filter((tag) => tag.length > 0),
   };
 
+  const options = {
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  };
+
   try {
-    await apiFetch('/spendings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(request),
-    });
+    if (props.entry) {
+      await apiFetch(`/spendings/${props.entry.id}`, {
+        method: 'PUT',
+        ...options,
+      });
+    } else {
+      await apiFetch('/spendings', {
+        method: 'POST',
+        ...options,
+      });
+    }
 
     emit('update');
   } catch (err) {
@@ -206,7 +229,7 @@ async function sendSpending() {
       <button type="button" class="primary-btn form-btn" :disabled="sending" @click="sendSpending">
         <AppIcon v-if="!sending" name="check" :size="16" />
         <span v-else class="spinner sm" />
-        {{ sending ? 'Saving…' : 'Save spending' }}
+        {{ sending ? 'Saving…' : (isEdit ? 'Save changes' : 'Save spending') }}
       </button>
     </div>
   </div>

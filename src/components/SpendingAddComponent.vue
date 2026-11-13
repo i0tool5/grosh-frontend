@@ -2,11 +2,23 @@
 import { onMounted, reactive, ref, useTemplateRef } from 'vue';
 import { useRouter } from 'vue-router';
 
+import AppIcon from '@/components/AppIcon.vue';
 import { ApiError, apiFetch } from '@/utils/api';
 
 const router = useRouter();
 
 const emit = defineEmits(['update', 'cancel']);
+
+const TYPE_SUGGESTIONS = [
+  'Food',
+  'Groceries',
+  'Transport',
+  'Utilities',
+  'Shopping',
+  'Health',
+  'Fun',
+  'Bills',
+];
 
 function todayString() {
   const today = new Date();
@@ -54,6 +66,11 @@ function clearFieldError(field) {
   }
 }
 
+function pickType(type) {
+  spending.type = type;
+  clearFieldError('type');
+}
+
 async function sendSpending() {
   fieldErrors.value = validate();
   if (Object.keys(fieldErrors.value).length > 0) {
@@ -97,15 +114,17 @@ async function sendSpending() {
 
 <template>
   <div class="spending-form">
-    <div v-if="sendError" class="form-error">
+    <div v-if="sendError" class="form-alert">
+      <AppIcon name="alert" :size="16" />
       <span>{{ sendError }}</span>
     </div>
 
     <label class="field">
-      <span>Date</span>
+      <span class="field-label">Date</span>
       <input
         ref="date-input"
         v-model="spending.date"
+        class="text-input date-input"
         type="date"
         :class="{ 'input-error': fieldErrors.date }"
         @input="clearFieldError('date')"
@@ -115,9 +134,10 @@ async function sendSpending() {
 
     <div class="form-row">
       <label class="field">
-        <span>Type</span>
+        <span class="field-label">Type</span>
         <input
           v-model="spending.type"
+          class="text-input"
           type="text"
           placeholder="e.g. Food"
           :class="{ 'input-error': fieldErrors.type }"
@@ -127,42 +147,66 @@ async function sendSpending() {
       </label>
 
       <label class="field">
-        <span>Amount</span>
-        <input
-          v-model="spending.amount"
-          type="number"
-          min="0"
-          step="any"
-          placeholder="0.00"
-          :class="{ 'input-error': fieldErrors.amount }"
-          @input="clearFieldError('amount')"
-        >
+        <span class="field-label">Amount</span>
+        <div class="amount-wrap" :class="{ 'input-error': fieldErrors.amount }">
+          <span class="currency">$</span>
+          <input
+            v-model="spending.amount"
+            type="number"
+            min="0"
+            step="any"
+            placeholder="0.00"
+            @input="clearFieldError('amount')"
+          >
+        </div>
         <span class="field-error">{{ fieldErrors.amount }}</span>
       </label>
     </div>
 
+    <div class="type-suggestions">
+      <span class="field-label">Quick pick</span>
+      <div class="suggestion-chips">
+        <button
+          v-for="type in TYPE_SUGGESTIONS"
+          :key="type"
+          type="button"
+          class="type-chip"
+          :class="{ active: spending.type === type }"
+          @click="pickType(type)"
+        >
+          {{ type }}
+        </button>
+      </div>
+    </div>
+
     <label class="field">
-      <span>Tags</span>
+      <span class="field-label">Tags</span>
       <input
-        type="text"
-        placeholder="Optional, separated by ,"
         v-model="spending.tags"
-      />
+        class="text-input"
+        type="text"
+        placeholder="Optional, separated by commas"
+      >
     </label>
 
     <label class="field">
-      <span>Description</span>
+      <span class="field-label">Description</span>
       <input
-        type="text"
-        placeholder="Optional"
         v-model="spending.description"
-      />
+        class="text-input"
+        type="text"
+        placeholder="Optional, e.g. Weekly shop"
+      >
     </label>
 
     <div class="form-actions">
-      <button class="form-button" :disabled="sending" @click="emit('cancel')">Cancel</button>
-      <button class="form-button form-button-primary" :disabled="sending" @click="sendSpending">
-        {{ sending ? 'Saving…' : 'Save' }}
+      <button type="button" class="tool-btn form-btn" :disabled="sending" @click="emit('cancel')">
+        Cancel
+      </button>
+      <button type="button" class="primary-btn form-btn" :disabled="sending" @click="sendSpending">
+        <AppIcon v-if="!sending" name="check" :size="16" />
+        <span v-else class="spinner sm" />
+        {{ sending ? 'Saving…' : 'Save spending' }}
       </button>
     </div>
   </div>
@@ -171,92 +215,151 @@ async function sendSpending() {
 <style lang="css" scoped>
 .spending-form {
   display: grid;
-  gap: 0.9em;
+  gap: 14px;
 }
 
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1.5em;
+  gap: 12px;
 }
 
 .field {
   display: grid;
-  gap: 0.35em;
-  font-size: 0.85em;
-  opacity: 0.95;
+  gap: 7px;
 }
 
-.field input {
+.field-label {
+  color: var(--dim);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.date-input {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.amount-wrap {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--bg1);
+  transition: 0.15s;
+}
+
+.amount-wrap:focus-within {
+  border-color: rgba(59, 227, 162, 0.55);
+  box-shadow: 0 0 0 3px rgba(59, 227, 162, 0.12);
+}
+
+.amount-wrap.input-error {
+  border-color: rgba(255, 107, 122, 0.7);
+  box-shadow: 0 0 0 3px rgba(255, 107, 122, 0.1);
+}
+
+.currency {
+  margin-right: 7px;
+  color: var(--dim);
+  font-family: var(--disp);
+  font-size: 20px;
+}
+
+.amount-wrap input {
+  flex: 1;
   width: 100%;
-  color: inherit;
-  font-family: inherit;
-  font-size: 1em;
-  border-radius: 7px;
-  padding: 0.55em 0.7em;
-  background: rgba(255, 255, 255, 0.18);
-  border: 1px solid transparent;
-}
-
-.field input::placeholder {
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.field input:focus {
+  min-width: 0;
+  height: 100%;
+  border: none;
   outline: none;
-  border-color: rgba(255, 255, 255, 0.7);
+  background: none;
+  font-family: var(--mono);
+  font-size: 21px;
+  font-weight: 600;
 }
 
-.input-error {
-  border-color: #ff8a8a;
-  background: rgba(200, 60, 80, 0.3);
+.amount-wrap input::placeholder {
+  color: var(--dim);
 }
 
 .field-error {
-  min-height: 1.2em;
-  font-size: 0.85em;
-  color: #ffd7d7;
+  min-height: 1em;
+  color: var(--coral);
+  font-size: 11px;
 }
 
-.form-error {
-  padding: 0.5em 0.75em;
-  border-radius: 7px;
-  background: rgba(170, 40, 60, 0.55);
+.type-suggestions {
+  display: grid;
+  gap: 8px;
+}
+
+.suggestion-chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.type-chip {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg1);
+  color: var(--mut);
+  font-size: 11.5px;
+  font-weight: 500;
+  transition: 0.13s;
+}
+
+.type-chip:hover {
+  border-color: var(--line2);
+  color: var(--ink);
+}
+
+.type-chip.active {
+  border-color: rgba(59, 227, 162, 0.45);
+  background: rgba(59, 227, 162, 0.1);
+  color: var(--mint2);
+}
+
+.form-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 107, 122, 0.3);
+  border-radius: 10px;
+  background: rgba(255, 107, 122, 0.08);
+  color: var(--coral);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.form-alert :deep(svg) {
+  flex: none;
+  margin-top: 1px;
 }
 
 .form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 0.75em;
-  margin-top: 0.25em;
+  gap: 9px;
+  margin-top: 4px;
 }
 
-.form-button {
-  cursor: pointer;
-  border-radius: 7px;
-  color: rgb(255, 255, 255);
-  border: 1px solid white;
-  background: unset;
-  padding: 0.45em 1.2em;
+.form-btn {
+  height: 42px;
 }
 
-.form-button:hover {
-  background: rgba(255, 255, 255, 0.15);
+@media (max-width: 600px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
 }
-
-.form-button-primary {
-  background: #fff;
-  color: #4158D0;
-  border-color: #fff;
-}
-
-.form-button-primary:hover {
-  background: rgba(255, 255, 255, 0.85);
-}
-
-.form-button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
 </style>

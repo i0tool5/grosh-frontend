@@ -1,62 +1,92 @@
 <script setup>
+import AppIcon from '@/components/AppIcon.vue';
+
 const props = defineProps({
   title: {
     type: String,
-    default: 'My spendings',
+    default: 'Transactions',
+  },
+  total: {
+    type: Number,
+    default: 0,
+  },
+  loaded: {
+    type: Number,
+    default: 0,
+  },
+  loading: {
+    type: Boolean,
+    default: false,
   },
 });
 
-const emit = defineEmits(['add', 'logout']);
+const emit = defineEmits(['refresh']);
 </script>
 
 <template>
-  <div class="header">
-    <h1>{{ props.title }}</h1>
-    <div class="header-actions">
-      <button class="header-button header-button-primary" @click="emit('add')">+ Add spending</button>
-      <button class="header-button" @click="emit('logout')">Logout</button>
+  <div class="page-head">
+    <div class="page-title">
+      <h1>{{ props.title }}</h1>
+      <p class="sub">
+        <span class="mono">{{ props.total }}</span>
+        {{ props.total === 1 ? 'record' : 'records' }} in the ledger
+        <span class="dot-sep">·</span>
+        <span class="dim">{{ props.loaded }} loaded</span>
+      </p>
+    </div>
+
+    <div class="head-actions">
+      <button class="tool-btn" :disabled="props.loading" @click="emit('refresh')">
+        <AppIcon name="refresh" :size="15" :class="{ spinning: props.loading }" />
+        Refresh
+      </button>
     </div>
   </div>
 </template>
 
 <style lang="css" scoped>
-.header {
+.page-head {
   display: flex;
+  align-items: flex-end;
   justify-content: space-between;
-  align-items: center;
-  margin: 1em 0;
+  gap: 14px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  animation: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-.header h1 {
-  font-size: 1.5em;
+.page-title h1 {
   margin: 0;
+  font-family: var(--disp);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-.header-actions {
+.sub {
+  margin: 3px 0 0;
+  color: var(--mut);
+  font-size: 13px;
+}
+
+.dot-sep {
+  margin: 0 3px;
+  color: var(--dim);
+}
+
+.head-actions {
   display: flex;
-  gap: 0.5em;
+  align-items: center;
+  gap: 8px;
 }
 
-.header-button {
-  cursor: pointer;
-  background: unset;
-  border-radius: 7px;
-  color: rgb(255, 255, 255);
-  border: 1px solid white;
-  padding: 0.4em 1.2em;
+.spinning {
+  animation: spin 0.9s linear infinite;
 }
 
-.header-button:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.header-button-primary {
-  background: #fff;
-  color: #4158D0;
-  border-color: #fff;
-}
-
-.header-button-primary:hover {
-  background: rgba(255, 255, 255, 0.85);
+@media (max-width: 700px) {
+  .page-title h1 {
+    font-size: 21px;
+  }
 }
 </style>

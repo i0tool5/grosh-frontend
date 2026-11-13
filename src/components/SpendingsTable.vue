@@ -1,7 +1,23 @@
 <script setup>
-import { nextTick, useTemplateRef, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  ref,
+  useTemplateRef,
+  watch,
+} from 'vue';
 
-import { formatAmount, formatDate } from '@/utils/format';
+import AppIcon from '@/components/AppIcon.vue';
+import {
+  entryTags,
+  entryTypeLabel,
+  entryVisual,
+} from '@/utils/entryVisuals';
+import {
+  formatFullDate,
+  formatRelativeDate,
+  formatSpendingAmount,
+} from '@/utils/format';
 
 const props = defineProps({
   entries: {
@@ -20,11 +36,172 @@ const props = defineProps({
     type: Number,
     default: 0,
   },
+  search: {
+    type: String,
+    default: '',
+  },
 });
 
-const emit = defineEmits(['delete', 'load-more']);
+const emit = defineEmits(['add', 'delete', 'load-more']);
 
-const spendings_table = useTemplateRef('spendings-table');
+const tableBody = useTemplateRef('spendings-body');
+
+const filterType = ref('all');
+const filterTag = ref('all');
+const filterPeriod = ref('all');
+const sortKey = ref('date');
+const sortDir = ref('desc');
+
+const initialLoading = computed(() => props.loading && props.entries.length === 0);
+
+const typeOptions = computed(() => {
+  const types = new Set(
+    props.entries.map((entry) => entryTypeLabel(entry)),
+  );
+  return [...types].sort((a, b) => a.localeCompare(b));
+});
+
+const tagOptions = computed(() => {
+  const tags = new Set(
+    props.entries.flatMap((entry) => entryTags(entry)),
+  );
+  return [...tags].sort((a, b) => a.localeCompare(b));
+});
+
+watch(typeOptions, (types) => {
+  if (filterType.value !== 'all' && !types.includes(filterType.value)) {
+    filterType.value = 'all';
+  }
+});
+
+watch(tagOptions, (tags) => {
+  if (filterTag.value !== 'all' && !tags.includes(filterTag.value)) {
+    filterTag.value = 'all';
+  }
+});
+
+const filtersActive = computed(
+  () => filterType.value !== 'all'
+    || filterTag.value !== 'all'
+    || filterPeriod.value !== 'all'
+    || Boolean(props.search.trim()),
+);
+
+function inPeriod(dateString) {
+  if (filterPeriod.value === 'all') {
+    return true;
+  }
+  if (!dateString) {
+    return false;
+  }
+
+  const date = new Date(`${dateString}T00:00:00`);
+  if (Number.isNaN(date.getTime())) {
+    return false;
+  }
+
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  if (filterPeriod.value === 'this') {
+    return date >= startOfMonth && date <= startOfToday;
+  }
+  if (filterPeriod.value === 'last') {
+    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    return date >= startOfLastMonth && date < startOfMonth;
+  }
+  if (filterPeriod.value === 'quarter') {
+    const startOfQuarter = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+    return date >= startOfQuarter && date <= startOfToday;
+  }
+  if (filterPeriod.value === 'year') {
+    return date.getFullYear() === now.getFullYear();
+  }
+  return true;
+}
+
+function compareEntries(a, b) {
+  const direction = sortDir.value === 'asc' ? 1 : -1;
+  let result = 0;
+
+  if (sortKey.value === 'amount') {
+    result = Number(a.amount) - Number(b.amount);
+  } else if (sortKey.value === 'description') {
+    const left = String(a.description || entryTypeLabel(a));
+    const right = String(b.description || entryTypeLabel(b));
+    result = left.localeCompare(right);
+  } else {
+    result = String(a.date || '').localeCompare(String(b.date || ''));
+  }
+
+  return result * direction;
+}
+
+const filteredEntries = computed(() => {
+  const query = props.search.trim().toLowerCase();
+
+  const matches = props.entries.filter((entry) => {
+    if (filterType.value !== 'all' && entryTypeLabel(entry) !== filterType.value) {
+      return false;
+    }
+    if (filterTag.value !== 'all' && !entryTags(entry).includes(filterTag.value)) {
+      return false;
+    }
+    if (!inPeriod(entry.date)) {
+      return false;
+    }
+    if (query) {
+      const haystack = [
+        entry.description,
+        entry.type,
+        ...entryTags(entry),
+        entry.amount,
+      ].join(' ').toLowerCase();
+      if (!haystack.includes(query)) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  return [...matches].sort(compareEntries);
+});
+
+const displayRows = computed(() => filteredEntries.value.map((entry, index) => ({
+  ...entry,
+  position: index + 1,
+  visual: entryVisual(entry),
+  typeLabel: entryTypeLabel(entry),
+  tags: entryTags(entry),
+})));
+
+const filteredTotal = computed(() => filteredEntries.value.reduce(
+  (sum, entry) => sum + (Number(entry.amount) || 0),
+  0,
+));
+
+function toggleSort(key) {
+  if (sortKey.value === key) {
+    sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc';
+    return;
+  }
+  sortKey.value = key;
+  sortDir.value = key === 'date' ? 'desc' : 'asc';
+}
+
+function ariaSort(key) {
+  if (sortKey.value !== key) {
+    return 'none';
+  }
+  return sortDir.value === 'asc' ? 'ascending' : 'descending';
+}
+
+function clearFilters() {
+  filterType.value = 'all';
+  filterTag.value = 'all';
+  filterPeriod.value = 'all';
+}
 
 watch(
   () => props.entries.length,
@@ -33,112 +210,260 @@ watch(
       return;
     }
     await nextTick();
-    spendings_table.value?.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    tableBody.value?.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   },
 );
 </script>
 
 <template>
-  <div class="table-container">
-    <table>
-      <thead>
-        <tr>
-          <th class="spending-index">№</th>
-          <th class="col-date">Date</th>
-          <th class="col-type">Type</th>
-          <th class="col-tags">Tags</th>
-          <th class="col-amount">Amount</th>
-          <th>Description</th>
-          <th class="col-actions"></th>
-        </tr>
-      </thead>
-      <tbody ref="spendings-table">
-        <tr v-if="!props.loading && props.entries.length === 0" class="empty-row">
-          <td colspan="7">No spendings yet — add your first one!</td>
-        </tr>
-        <tr v-for="(entry, idx) in props.entries" :key="entry.id">
-          <td>{{ idx + 1 }}</td>
-          <td>{{ formatDate(entry.date) }}</td>
-          <td>{{ entry.type }}</td>
-          <td>{{ entry.tags.join(", ") }}</td>
-          <td class="spending-amount">{{ formatAmount(entry.amount) }}</td>
-          <td><div class="spending-description">{{ entry.description }}</div></td>
-          <td>
-            <button class="trash-can" aria-label="Delete spending" @click="emit('delete', entry)">
-              <svg
-                viewBox="0 0 1024 1024"
-                class="icon"
-                version="1.1"
-                xmlns="http://www.w3.org/2000/svg">
-                  <path d="M891.985346 118.062169H132.453901c-21.242549 0 7.385285 95.748636 7.385285 95.748636l81.566801 673.649991c1.372006 11.37127 9.543635 22.025821 20.586238 24.967444 4.380181 1.174396 537.768122 0.324572 542.279361-0.849825 11.176732-2.941623 19.411842-12.746348 20.783848-24.184171l79.60606-673.583439c0.002048 0.001024 28.629881-95.748636 7.323852-95.748636z" fill="#27323A" />
-                  <path d="M484.995025 613.806966v150.780424h-96.729519l-10.129297-150.780424zM332.384917 764.58739h-67.254932l-18.625498-150.780424h75.751132zM318.527653 558.053338h-78.886269l-19.345289-157.25138h87.64356zM484.995025 400.801958v157.25138H374.412338l-10.524517-157.25138zM659.701601 400.801958L649.177084 558.053338H540.748652V400.801958zM645.453213 613.806966l-10.133393 150.780424h-94.571168V613.806966zM691.204505 764.58739l10.129298-150.780424h79.476026L762.705489 764.58739zM705.057674 558.053338l10.587998-157.25138h90.783816l-18.887613 157.25138z" fill="#F4CE73" />
-                  <path d="M882.18062 244.530437H142.355896c-36.960212 0-66.927288-29.967076-66.927288-66.927289s29.966052-66.927288 66.927288-66.927288h739.824724c36.960212 0 66.927288 29.966052 66.927288 66.927288-0.001024 36.961236-29.967076 66.927288-66.927288 66.927289z" fill="#27323A" />
-                  <path d="M142.355896 194.335482c-9.215992 0-16.73131-7.516342-16.73131-16.73131s7.516342-16.73131 16.73131-16.73131h739.824724c9.215992 0 16.73131 7.516342 16.73131 16.73131s-7.516342 16.73131-16.73131 16.73131H142.355896z" fill="#79CCBF" />
-                  <path d="M484.995025 227.799126v117.252276H360.096373l-7.873678-117.252276zM663.489977 345.051402H540.748652V227.799126h131.565169zM296.341082 227.799126l7.874702 117.252276H213.431968l-14.475691-117.252276zM813.161534 345.051402h-93.787896l7.873678-117.252276h100.032573z" fill="#FFFFFF" />
-                </svg>
-              </button>
-            </td>
-        </tr>
-        <tr v-if="props.loading" class="empty-row">
-          <td colspan="7"><div class="spinner" role="status" aria-label="Loading spendings"></div></td>
-        </tr>
-      </tbody>
-    </table>
-    <div class="load-more-row">
-      <button v-if="props.hasMore" class="load-more" :disabled="props.loading" @click="emit('load-more')">
-        <span>Load more</span>
-        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-          <defs>
-            <path id="download-a" d="M4.29289322,1.70710678 C3.90236893,1.31658249 3.90236893,0.683417511 4.29289322,0.292893219 C4.68341751,-0.0976310729 5.31658249,-0.0976310729 5.70710678,0.292893219 L7.70710678,2.29289322 C8.09763107,2.68341751 8.09763107,3.31658249 7.70710678,3.70710678 C7.31658249,4.09763107 6.68341751,4.09763107 6.29289322,3.70710678 L4.29289322,1.70710678 Z M0,8 L16,8 L16,10 L0,10 L0,8 Z"/>
-            <path id="download-c" d="M11,9.58578644 L13.2928932,7.29289322 C13.6834175,6.90236893 14.3165825,6.90236893 14.7071068,7.29289322 C15.0976311,7.68341751 15.0976311,8.31658249 14.7071068,8.70710678 L10.7071068,12.7071068 C10.3165825,13.0976311 9.68341751,13.0976311 9.29289322,12.7071068 L5.29289322,8.70710678 C4.90236893,8.31658249 4.90236893,7.68341751 5.29289322,7.29289322 C5.68341751,6.90236893 6.31658249,6.90236893 6.70710678,7.29289322 L9,9.58578644 L9,0.998529185 C9,0.447056744 9.44771525,-7.95978809e-15 10,-7.99360578e-15 C10.5522847,-8.02742346e-15 11,0.447056744 11,0.998529185 L11,9.58578644 Z M18,16 L18,10 C18,9.44771525 18.4477153,9 19,9 C19.5522847,9 20,9.44771525 20,10 L20,17 C20,17.5522847 19.5522847,18 19,18 L1,18 C0.44771525,18 0,17.5522847 0,17 L0,10 C0,9.44771525 0.44771525,9 1,9 C1.55228475,9 2,9.44771525 2,10 L2,16 L18,16 Z"/>
-          </defs>
-          <g fill="none" fill-rule="evenodd" transform="translate(2 3)">
-            <g transform="translate(2 6)">
-              <mask id="download-b" fill="#ffffff">
-                <use xlink:href="#download-a"/>
-              </mask>
-              <use fill="#D8D8D8" fill-rule="nonzero" xlink:href="#download-a"/>
-              <g fill="#FFA0A0" mask="url(#download-b)">
-                <rect width="24" height="24" transform="translate(-4 -9)"/>
-              </g>
-            </g>
-            <mask id="download-d" fill="#ffffff">
-              <use xlink:href="#download-c"/>
-            </mask>
-            <use fill="#000000" fill-rule="nonzero" xlink:href="#download-c"/>
-            <g fill="#7600FF" mask="url(#download-d)">
-              <rect width="24" height="24" transform="translate(-2 -3)"/>
-            </g>
-          </g>
-        </svg>
+  <div class="spendings">
+    <div class="toolbar">
+      <div class="select-wrap">
+        <select v-model="filterType" aria-label="Filter by type">
+          <option value="all">All types</option>
+          <option v-for="type in typeOptions" :key="type" :value="type">{{ type }}</option>
+        </select>
+      </div>
+
+      <div class="select-wrap">
+        <select v-model="filterTag" aria-label="Filter by tag">
+          <option value="all">All tags</option>
+          <option v-for="tag in tagOptions" :key="tag" :value="tag">#{{ tag }}</option>
+        </select>
+      </div>
+
+      <div class="select-wrap">
+        <select v-model="filterPeriod" aria-label="Filter by period">
+          <option value="all">All time</option>
+          <option value="this">This month</option>
+          <option value="last">Last month</option>
+          <option value="quarter">Last 3 months</option>
+          <option value="year">This year</option>
+        </select>
+      </div>
+
+      <button v-if="filtersActive" class="clear-filters" @click="clearFilters">
+        <AppIcon name="x" :size="12" />
+        Clear filters
       </button>
+
+      <span class="toolbar-spacer" />
+      <span class="toolbar-count mono">{{ filteredEntries.length }} shown</span>
     </div>
-  </div>
-  <div class="spendings-total">
-    <span>Showing {{ props.entries.length }} of {{ props.total }}</span>
+
+    <div class="card table-card">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="c-index">№</th>
+              <th class="c-date" :aria-sort="ariaSort('date')">
+                <button class="sort-btn" @click="toggleSort('date')">
+                  Date
+                  <span class="arr" :class="{ on: sortKey === 'date', up: sortDir === 'asc' }">▼</span>
+                </button>
+              </th>
+              <th :aria-sort="ariaSort('description')">
+                <button class="sort-btn" @click="toggleSort('description')">
+                  Description
+                  <span class="arr" :class="{ on: sortKey === 'description', up: sortDir === 'asc' }">▼</span>
+                </button>
+              </th>
+              <th class="c-type">Type</th>
+              <th class="c-amt" :aria-sort="ariaSort('amount')">
+                <button class="sort-btn amount-sort" @click="toggleSort('amount')">
+                  Amount
+                  <span class="arr" :class="{ on: sortKey === 'amount', up: sortDir === 'asc' }">▼</span>
+                </button>
+              </th>
+              <th class="c-act"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+
+          <tbody ref="spendings-body">
+            <template v-if="initialLoading">
+              <tr v-for="row in 7" :key="`skeleton-${row}`" class="skeleton-row">
+                <td><span class="sk sk-xs" /></td>
+                <td><span class="sk sk-sm" /></td>
+                <td>
+                  <div class="sk-desc">
+                    <span class="sk sk-tile" />
+                    <div class="sk-lines">
+                      <span class="sk sk-md" />
+                      <span class="sk sk-xs" />
+                    </div>
+                  </div>
+                </td>
+                <td><span class="sk sk-chip" /></td>
+                <td><span class="sk sk-amount" /></td>
+                <td />
+              </tr>
+            </template>
+
+            <tr v-else-if="displayRows.length === 0" class="empty-row">
+              <td colspan="6">
+                <div class="empty-state">
+                  <span class="empty-art">
+                    <AppIcon :name="filtersActive ? 'search' : 'wallet'" :size="30" />
+                  </span>
+                  <h3>{{ filtersActive ? 'No matching spendings' : 'No spendings yet' }}</h3>
+                  <p>
+                    {{ filtersActive
+                      ? 'Try loosening the filters — your records are hiding behind them.'
+                      : 'Add your first spending and start building your ledger.' }}
+                  </p>
+                  <button v-if="filtersActive" class="tool-btn" @click="clearFilters">
+                    Clear filters
+                  </button>
+                  <button v-else class="primary-btn" @click="emit('add')">
+                    <AppIcon name="plus" :size="16" />
+                    Add spending
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <template v-else>
+              <tr v-for="row in displayRows" :key="row.id" class="tx-row">
+                <td class="c-index">
+                  <span class="row-index mono">{{ row.position }}</span>
+                </td>
+
+                <td class="c-date">
+                  <span :title="formatFullDate(row.date)">{{ formatRelativeDate(row.date) }}</span>
+                </td>
+
+                <td>
+                  <div class="desc-wrap">
+                    <span class="tile" :style="{ '--c': row.visual.color }">
+                      <AppIcon :name="row.visual.icon" :size="16" />
+                    </span>
+                    <div class="desc">
+                      <div class="d-note">{{ row.description || row.typeLabel }}</div>
+                      <div class="d-sub">
+                        <span class="mobile-date">{{ formatRelativeDate(row.date) }}</span>
+                        <span v-if="row.tags.length" class="mobile-sep">·</span>
+                        <template v-if="row.tags.length">
+                          <span v-for="tag in row.tags.slice(0, 3)" :key="tag" class="d-tag">#{{ tag }}</span>
+                          <span v-if="row.tags.length > 3" class="d-more">+{{ row.tags.length - 3 }}</span>
+                        </template>
+                        <span v-else class="dim">No tags</span>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+
+                <td class="c-type">
+                  <span class="cat-chip" :style="{ '--c': row.visual.color }">
+                    <i />
+                    {{ row.typeLabel }}
+                  </span>
+                </td>
+
+                <td class="c-amt">
+                  <span class="amount mono">{{ formatSpendingAmount(row.amount) }}</span>
+                </td>
+
+                <td class="c-act">
+                  <button
+                    class="row-act danger"
+                    :aria-label="`Delete ${row.description || row.typeLabel}`"
+                    title="Delete spending"
+                    @click="emit('delete', row)"
+                  >
+                    <AppIcon name="trash" :size="15" />
+                  </button>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+
+      <div v-if="props.entries.length || props.loading" class="table-foot">
+        <span class="foot-summary">
+          <b>{{ filteredEntries.length }}</b>
+          {{ filteredEntries.length === 1 ? 'record' : 'records' }} shown
+          <span class="dot-sep">·</span>
+          <b class="exp">{{ formatSpendingAmount(filteredTotal) }}</b>
+        </span>
+
+        <span class="foot-spacer" />
+
+        <span class="pager">
+          <span class="pager-info mono">{{ props.entries.length }} / {{ props.total }}</span>
+          <button v-if="props.hasMore" class="load-more" :disabled="props.loading" @click="emit('load-more')">
+            <span v-if="props.loading" class="spinner sm" />
+            <template v-else>
+              Load more
+              <AppIcon name="chevronDown" :size="15" />
+            </template>
+          </button>
+          <span v-else class="all-loaded">
+            <AppIcon name="check" :size="13" />
+            All loaded
+          </span>
+        </span>
+      </div>
+    </div>
   </div>
 </template>
 
 <style lang="css" scoped>
-@media screen and (max-width: 1024px) {
-  th, tr {
-    text-align: center;
-  }
-
-  .spending-amount, .col-amount {
-    text-align: center;
-  }
+.spendings {
+  animation: fade-up 0.5s 0.05s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-@media screen and (min-width: 1024px) {
-  th, tr {
-    text-align: left;
-  }
+/* ---------- toolbar ---------- */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.clear-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  color: var(--mint);
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: 0.15s;
+}
+
+.clear-filters:hover {
+  background: rgba(59, 227, 162, 0.09);
+}
+
+.toolbar-spacer {
+  flex: 1;
+}
+
+.toolbar-count {
+  color: var(--dim);
+  font-size: 11.5px;
+}
+
+/* ---------- card / table ---------- */
+
+.table-card {
+  overflow: hidden;
+}
+
+.table-scroll {
+  max-height: calc(100vh - 350px);
+  overflow: auto;
 }
 
 table {
-  max-height: 70vh;
   width: 100%;
+  min-width: 720px;
   border-collapse: collapse;
   table-layout: fixed;
 }
@@ -146,120 +471,475 @@ table {
 thead {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 3;
+  background: linear-gradient(180deg, #16201d, #121a18);
 }
 
-tr {
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur( 12px );
-  -webkit-backdrop-filter: blur( 12px );
+thead th {
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  user-select: none;
 }
 
-.spending-index {
-  width: 3em;
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  transition: color 0.13s;
 }
 
-.col-date {
-  width: 9em;
+.sort-btn:hover {
+  color: var(--mut);
 }
 
-.col-type {
-  width: 8em;
+.arr {
+  display: inline-block;
+  font-size: 9px;
+  opacity: 0;
+  transition: opacity 0.13s, transform 0.13s;
 }
 
-.col-tags {
-  width: 14em;
+.arr.on {
+  opacity: 1;
 }
 
-.col-amount {
-  width: 7em;
+.arr.up {
+  transform: rotate(180deg);
 }
 
-.col-actions {
-  width: 3.5em;
+th[aria-sort="ascending"] .sort-btn,
+th[aria-sort="descending"] .sort-btn {
+  color: var(--mint2);
 }
 
-.spending-amount {
+.amount-sort {
+  margin-left: auto;
+}
+
+tbody td {
+  padding: 10px;
+  border-bottom: 1px solid rgba(35, 48, 41, 0.55);
+  vertical-align: middle;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tx-row {
+  cursor: default;
+  transition: background 0.12s;
+}
+
+.tx-row:hover {
+  background: rgba(28, 40, 36, 0.55);
+}
+
+.c-index {
+  width: 48px;
+  text-align: center;
+}
+
+.row-index {
+  color: var(--dim);
+  font-size: 10.5px;
+}
+
+.c-date {
+  width: 108px;
+  color: var(--mut);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.c-type {
+  width: 158px;
+  white-space: nowrap;
+}
+
+.c-amt {
+  width: 132px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.c-act {
+  width: 56px;
   text-align: right;
 }
 
-.table-container {
-  height: 70vh;
-  overflow-y: auto;
+.row-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--dim);
+  opacity: 0;
+  transition: 0.13s;
 }
+
+.tx-row:hover .row-act,
+.tx-row:focus-within .row-act,
+.row-act:focus-visible {
+  opacity: 1;
+}
+
+.row-act.danger:hover {
+  border-color: rgba(255, 107, 122, 0.32);
+  background: rgba(255, 107, 122, 0.1);
+  color: var(--coral);
+}
+
+.desc-wrap {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 220px;
+}
+
+.tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c) 13%, transparent);
+  color: var(--c);
+}
+
+.desc {
+  min-width: 0;
+}
+
+.d-note {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.d-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.d-tag {
+  color: var(--dim);
+}
+
+.mobile-date,
+.mobile-sep {
+  display: none;
+}
+
+.d-more {
+  color: var(--mint2);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 3px 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--bg1);
+  color: var(--mut);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+.cat-chip i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.amount {
+  color: var(--coral);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* ---------- skeleton ---------- */
+
+.skeleton-row td {
+  padding: 15px 10px;
+}
+
+.sk {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--surf2), var(--surf3), var(--surf2));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+.sk-xs { width: 34px; }
+.sk-sm { width: 58px; }
+.sk-md { width: 150px; }
+.sk-chip { width: 88px; height: 22px; border-radius: 20px; }
+.sk-amount { width: 72px; margin-left: auto; }
+.sk-tile { flex: none; width: 36px; height: 36px; border-radius: 10px; }
+
+.sk-desc {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.sk-lines {
+  display: grid;
+  gap: 7px;
+}
+
+.sk-lines .sk-xs {
+  width: 80px;
+}
+
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+
+/* ---------- empty ---------- */
 
 .empty-row td {
-  padding: 2em 0;
-  opacity: 0.85;
+  padding: 0;
 }
 
-.spinner {
-  width: 28px;
-  height: 28px;
-  margin: 0 auto;
-  border: 3px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #fff;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.spendings-total {
-  display: grid;
-  height: 2em;
-  justify-content: left;
+.empty-state {
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  padding: 56px 20px;
+  text-align: center;
 }
 
-.spending-description {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
+.empty-art {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  border: 1px dashed var(--line2);
+  border-radius: 22px;
+  background: var(--surf3);
+  color: var(--dim);
 }
 
-.trash-can, .load-more {
-  color: rgb(255, 255, 255);
-  cursor: pointer;
-  background: unset;
-  border: unset;
+.empty-state h3 {
+  margin: 14px 0 5px;
+  font-family: var(--disp);
+  font-size: 17px;
+  font-weight: 600;
 }
 
-.trash-can:hover svg,
-.load-more:hover svg {
-  opacity: 0.75;
+.empty-state p {
+  max-width: 360px;
+  margin: 0 0 18px;
+  color: var(--mut);
+  font-size: 13px;
+}
+
+/* ---------- footer ---------- */
+
+.table-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--mut);
+  font-size: 12px;
+}
+
+.foot-summary b {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+.dot-sep {
+  margin: 0 3px;
+  color: var(--dim);
+}
+
+.foot-spacer {
+  flex: 1;
+}
+
+.pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pager-info {
+  color: var(--dim);
+  font-size: 11.5px;
 }
 
 .load-more {
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg1);
+  color: var(--mint2);
+  font-size: 12px;
+  font-weight: 600;
+  transition: 0.15s;
+}
+
+.load-more:hover:not(:disabled) {
+  border-color: rgba(59, 227, 162, 0.38);
+  background: var(--surf3);
 }
 
 .load-more:disabled {
-  opacity: 0.6;
+  color: var(--dim);
   cursor: default;
 }
 
-.load-more-row {
-  display: flex;
-  justify-content: center;
-  padding: 1em 0;
+.all-loaded {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--dim);
+  font-size: 11.5px;
 }
 
-.trash-can svg {
-  width: 22px;
-  height: 22px;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-.load-more svg {
-  width: 22px;
-  height: 22px;
+@media (max-width: 880px) {
+  .c-index,
+  .c-type {
+    display: none;
+  }
+
+  table {
+    min-width: 560px;
+  }
+
+  .amount-sort {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .table-scroll {
+    max-height: none;
+  }
+
+  table {
+    min-width: 0;
+  }
+
+  .desc-wrap {
+    min-width: 0;
+  }
+
+  .row-act {
+    opacity: 1;
+  }
+
+  .c-date {
+    width: 72px;
+  }
+
+  .c-amt {
+    width: 96px;
+  }
+
+  .c-act {
+    width: 42px;
+  }
+
+  .toolbar {
+    gap: 8px;
+  }
+
+  .toolbar .select-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .toolbar .select-wrap select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .table-foot {
+    gap: 8px;
+  }
+
+  .toolbar-count {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .c-date {
+    display: none;
+  }
+
+  .mobile-date,
+  .mobile-sep {
+    display: inline;
+  }
+
+  .mobile-date {
+    color: var(--dim);
+  }
+
+  .mobile-sep {
+    margin: 0 2px;
+    color: var(--dim);
+  }
 }
 </style>

@@ -1,16 +1,25 @@
 <script setup>
 import AppIcon from '@/components/AppIcon.vue';
+import { formatAmount } from '@/utils/format';
 
 const props = defineProps({
   title: {
     type: String,
     default: 'Transactions',
   },
+  subtitle: {
+    type: String,
+    default: '',
+  },
   total: {
     type: Number,
     default: 0,
   },
   loaded: {
+    type: Number,
+    default: 0,
+  },
+  totalSpent: {
     type: Number,
     default: 0,
   },
@@ -28,10 +37,11 @@ const emit = defineEmits(['refresh']);
     <div class="page-title">
       <h1>{{ props.title }}</h1>
       <p class="sub">
-        <span class="mono">{{ props.total }}</span>
-        {{ props.total === 1 ? 'record' : 'records' }} in the ledger
-        <span class="dot-sep">·</span>
-        <span class="dim">{{ props.loaded }} loaded</span>
+        <template v-if="props.subtitle">{{ props.subtitle }}</template>
+        <template v-else>
+          <span class="mono">{{ props.total }}</span>
+          {{ props.total === 1 ? 'record' : 'records' }} in the ledger
+        </template>
       </p>
     </div>
 
@@ -72,6 +82,10 @@ const emit = defineEmits(['refresh']);
 .dot-sep {
   margin: 0 3px;
   color: var(--dim);
+}
+
+.spent {
+  color: var(--coral);
 }
 
 .head-actions {

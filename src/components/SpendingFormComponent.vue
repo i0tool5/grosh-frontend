@@ -39,7 +39,7 @@ function todayString() {
 const spending = reactive({
   date: props.entry ? String(props.entry.date ?? '') : todayString(),
   type: String(props.entry?.type ?? ''),
-  description: String(props.entry?.description ?? null),
+  description: String(props.entry?.description ?? ''),
   amount: props.entry?.amount != null ? String(props.entry.amount) : '',
   tags: (Array.isArray(props.entry?.tags) ? props.entry.tags : [])
     .map((tag) => String(tag).trim())

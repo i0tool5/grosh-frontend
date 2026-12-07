@@ -33,7 +33,7 @@ onBeforeMount(async () => {
     isAuthenticated.value = authenticated;
 
     if (authenticated) {
-      router.push('/account');
+      router.push('/overview');
     }
   } catch (error) {
     console.error('Failed to initialize adapter:', error);

@@ -42,7 +42,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['add', 'edit', 'delete', 'load-more']);
+const emit = defineEmits(['add', 'edit', 'delete', 'load-more', 'clear-search']);
 
 const tableBody = useTemplateRef('spendings-body');
 
@@ -80,11 +80,13 @@ watch(tagOptions, (tags) => {
   }
 });
 
+const hasSearch = computed(() => Boolean(props.search.trim()));
+
 const filtersActive = computed(
   () => filterType.value !== 'all'
     || filterTag.value !== 'all'
     || filterPeriod.value !== 'all'
-    || Boolean(props.search.trim()),
+    || hasSearch.value,
 );
 
 function inPeriod(dateString) {
@@ -139,8 +141,6 @@ function compareEntries(a, b) {
 }
 
 const filteredEntries = computed(() => {
-  const query = props.search.trim().toLowerCase();
-
   const matches = props.entries.filter((entry) => {
     if (filterType.value !== 'all' && entryTypeLabel(entry) !== filterType.value) {
       return false;
@@ -150,17 +150,6 @@ const filteredEntries = computed(() => {
     }
     if (!inPeriod(entry.date)) {
       return false;
-    }
-    if (query) {
-      const haystack = [
-        entry.description,
-        entry.type,
-        ...entryTags(entry),
-        entry.amount,
-      ].join(' ').toLowerCase();
-      if (!haystack.includes(query)) {
-        return false;
-      }
     }
     return true;
   });
@@ -203,6 +192,17 @@ function clearFilters() {
   filterPeriod.value = 'all';
 }
 
+function clearSearch() {
+  emit('clear-search');
+}
+
+function resetAll() {
+  filterType.value = 'all';
+  filterTag.value = 'all';
+  filterPeriod.value = 'all';
+  emit('clear-search');
+}
+
 watch(
   () => props.entries.length,
   async (newLength, oldLength) => {
@@ -241,6 +241,11 @@ watch(
           <option value="year">This year</option>
         </select>
       </div>
+
+      <button v-if="hasSearch" class="clear-filters clear-search" @click="clearSearch">
+        <AppIcon name="x" :size="12" />
+        Clear search
+      </button>
 
       <button v-if="filtersActive" class="clear-filters" @click="clearFilters">
         <AppIcon name="x" :size="12" />
@@ -312,7 +317,7 @@ watch(
                       ? 'Try loosening the filters — your records are hiding behind them.'
                       : 'Add your first spending and start building your ledger.' }}
                   </p>
-                  <button v-if="filtersActive" class="tool-btn" @click="clearFilters">
+                  <button v-if="filtersActive" class="tool-btn" @click="resetAll">
                     Clear filters
                   </button>
                   <button v-else class="primary-btn" @click="emit('add')">

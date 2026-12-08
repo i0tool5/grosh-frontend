@@ -2,8 +2,10 @@
 import {
   computed,
   onBeforeMount,
+  onBeforeUnmount,
   onMounted,
   ref,
+  watch,
 } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -32,6 +34,14 @@ const search = ref('');
 
 const hasMore = computed(() => entries.value.length < total.value);
 
+let searchTimer = null;
+let requestSeq = 0;
+
+watch(search, () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => loadSpendings(true), 300);
+});
+
 onBeforeMount(() => {
   if (window.keycloak === undefined || !window.keycloak.authenticated) {
     router.push('/');
@@ -43,10 +53,19 @@ onMounted(() => {
   loadTotalSpentStats();
 });
 
+onBeforeUnmount(() => {
+  clearTimeout(searchTimer);
+});
+
 async function retrieveData(limit, offset) {
   const urlQuery = new URLSearchParams();
   urlQuery.set('limit', limit);
   urlQuery.set('offset', offset);
+
+  const query = search.value.trim();
+  if (query) {
+    urlQuery.set('search', query);
+  }
 
   const data = await apiFetch(`/spendings?${urlQuery}`);
   if (!data) {
@@ -56,15 +75,16 @@ async function retrieveData(limit, offset) {
 }
 
 async function loadSpendings(reset = true) {
-  if (loading.value) {
-    return;
-  }
+  const seq = ++requestSeq;
   loading.value = true;
   error.value = '';
 
   const offset = reset ? 0 : entries.value.length;
   try {
     const data = await retrieveData(PAGE_SIZE, offset);
+    if (seq !== requestSeq) {
+      return;
+    }
     if (reset) {
       entries.value = data.data;
     } else {
@@ -73,13 +93,17 @@ async function loadSpendings(reset = true) {
     total.value = data.count;
   } catch (err) {
     console.error(err);
-    if (err instanceof ApiError && err.status === 401) {
-      router.push('/');
-    } else {
-      error.value = 'Could not load spendings. Please try again.';
+    if (seq === requestSeq) {
+      if (err instanceof ApiError && err.status === 401) {
+        router.push('/');
+      } else {
+        error.value = 'Could not load spendings. Please try again.';
+      }
     }
   } finally {
-    loading.value = false;
+    if (seq === requestSeq) {
+      loading.value = false;
+    }
   }
 }
 
@@ -188,6 +212,7 @@ function onDeleteError(message) {
       @edit="requestEdit"
       @delete="requestDelete"
       @load-more="loadMore"
+      @clear-search="search = ''"
     />
   </LedgerShell>
 

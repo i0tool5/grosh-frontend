@@ -145,7 +145,7 @@ onBeforeUnmount(() => {
             ref="search-input"
             v-model="search"
             type="text"
-            placeholder="Search notes, types, tags…"
+            placeholder="Search by descriptions or types…"
             autocomplete="off"
             aria-label="Search spendings"
           >

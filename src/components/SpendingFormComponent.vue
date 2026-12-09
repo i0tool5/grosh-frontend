@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 
 import AppIcon from '@/components/AppIcon.vue';
 import { ApiError, apiFetch } from '@/utils/api';
+import { todayIso } from '@/utils/dates';
 
 const props = defineProps({
   entry: {
@@ -29,15 +30,8 @@ const TYPE_SUGGESTIONS = [
   'Bills',
 ];
 
-function todayString() {
-  const today = new Date();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-  return `${today.getFullYear()}-${month}-${day}`;
-}
-
 const spending = reactive({
-  date: props.entry ? String(props.entry.date ?? '') : todayString(),
+  date: props.entry ? String(props.entry.date ?? '') : todayIso(),
   type: String(props.entry?.type ?? ''),
   description: String(props.entry?.description ?? ''),
   amount: props.entry?.amount != null ? String(props.entry.amount) : '',

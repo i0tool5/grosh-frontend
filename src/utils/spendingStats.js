@@ -1,4 +1,14 @@
 import { ApiError, apiFetch } from '@/utils/api';
+import {
+  currentMonthValue,
+  currentYearValue,
+  isSameDay,
+  pad,
+  parseDayValue,
+  startOfDay,
+  todayIso,
+  toIsoDate,
+} from '@/utils/dates';
 
 export const PERIOD_KINDS = [
   { key: 'day', label: 'Day' },
@@ -28,35 +38,6 @@ const monthYear = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
 });
 
-function pad(value) {
-  return String(value).padStart(2, '0');
-}
-
-function startOfDay(date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
-function isSameDay(left, right) {
-  return left.getTime() === right.getTime();
-}
-
-export function toIsoDate(date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-export function todayIso(now = new Date()) {
-  return toIsoDate(startOfDay(now));
-}
-
-export function currentMonthValue(now = new Date()) {
-  const today = startOfDay(now);
-  return `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
-}
-
-export function currentYearValue(now = new Date()) {
-  return String(startOfDay(now).getFullYear());
-}
-
 export function defaultPeriodSelection(now = new Date()) {
   return {
     day: todayIso(now),
@@ -65,15 +46,8 @@ export function defaultPeriodSelection(now = new Date()) {
   };
 }
 
-function parseDayValue(value, fallback) {
-  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const [year, month, day] = value.split('-').map(Number);
-    const date = new Date(year, month - 1, day);
-    if (!Number.isNaN(date.getTime())) {
-      return date;
-    }
-  }
-  return startOfDay(fallback);
+function parseDayWithFallback(value, fallback) {
+  return parseDayValue(value) ?? startOfDay(fallback);
 }
 
 function parseMonthValue(value, fallback) {
@@ -99,7 +73,7 @@ export function getPeriodRange(kind, value, now = new Date()) {
   const today = startOfDay(now);
 
   if (kind === 'day') {
-    const date = parseDayValue(value, today);
+    const date = parseDayWithFallback(value, today);
     return { kind, from: date, to: date };
   }
 
@@ -118,7 +92,7 @@ export function getPeriodRange(kind, value, now = new Date()) {
 
 export function stepPeriodValue(kind, value, direction, now = new Date()) {
   if (kind === 'day') {
-    const date = parseDayValue(value, startOfDay(now));
+    const date = parseDayWithFallback(value, now);
     date.setDate(date.getDate() + direction);
     return toIsoDate(date);
   }
@@ -158,7 +132,7 @@ export function formatPeriodLabel(kind, value, now = new Date()) {
   const today = startOfDay(now);
 
   if (kind === 'day') {
-    const date = parseDayValue(value, today);
+    const date = parseDayWithFallback(value, today);
     if (isSameDay(date, today)) {
       return 'today';
     }

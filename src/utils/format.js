@@ -1,22 +1,17 @@
+import { parseDayValue, startOfDay } from '@/utils/dates';
+
 const currencyFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
 });
 
-function parseDate(dateString) {
-  if (!dateString) return null;
-  // Append a time part so the date is parsed as local time, not UTC.
-  const date = new Date(`${dateString}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
 export function formatDate(dateString) {
-  const date = parseDate(dateString);
+  const date = parseDayValue(dateString);
   return date ? date.toLocaleDateString() : (dateString || '');
 }
 
 export function formatFullDate(dateString) {
-  const date = parseDate(dateString);
+  const date = parseDayValue(dateString);
   if (!date) return dateString || '';
   return date.toLocaleDateString('en-US', {
     weekday: 'short',
@@ -27,12 +22,11 @@ export function formatFullDate(dateString) {
 }
 
 export function formatRelativeDate(dateString) {
-  const date = parseDate(dateString);
+  const date = parseDayValue(dateString);
   if (!date) return dateString || '';
 
-  const today = new Date();
-  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const diff = Math.round((startOfToday - date) / 86400000);
+  const today = startOfDay(new Date());
+  const diff = Math.round((today - date) / 86400000);
 
   if (diff === 0) return 'Today';
   if (diff === 1) return 'Yesterday';

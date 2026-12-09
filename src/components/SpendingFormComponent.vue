@@ -6,6 +6,7 @@ import AlertBanner from '@/components/AlertBanner.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import { apiFetch, handleApiError } from '@/utils/api';
 import { todayIso } from '@/utils/dates';
+import { normalizeTags, parseTagsInput } from '@/utils/tags';
 
 const props = defineProps({
   entry: {
@@ -36,10 +37,7 @@ const spending = reactive({
   type: String(props.entry?.type ?? ''),
   description: String(props.entry?.description ?? ''),
   amount: props.entry?.amount != null ? String(props.entry.amount) : '',
-  tags: (Array.isArray(props.entry?.tags) ? props.entry.tags : [])
-    .map((tag) => String(tag).trim())
-    .filter((tag) => tag.length > 0)
-    .join(', '),
+  tags: normalizeTags(props.entry?.tags).join(', '),
 });
 
 const sending = ref(false);
@@ -92,10 +90,7 @@ async function sendSpending() {
     type: spending.type.trim(),
     description: spending.description.trim(),
     amount: Number(spending.amount),
-    tags: spending.tags
-      .split(',')
-      .map((tag) => tag.trim())
-      .filter((tag) => tag.length > 0),
+    tags: parseTagsInput(spending.tags),
   };
 
   const options = {

@@ -1,3 +1,5 @@
+import { normalizeTags } from '@/utils/tags';
+
 const PALETTE = [
   '#3BE3A2',
   '#F2C14E',
@@ -38,12 +40,7 @@ export function entryTypeLabel(entry) {
 }
 
 export function entryTags(entry) {
-  if (!Array.isArray(entry?.tags)) {
-    return [];
-  }
-  return entry.tags
-    .map((tag) => String(tag).trim())
-    .filter((tag) => tag.length > 0);
+  return normalizeTags(entry?.tags);
 }
 
 export function entryVisual(entry) {

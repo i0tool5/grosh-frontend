@@ -343,7 +343,7 @@ onBeforeUnmount(() => {
   height: 6px;
   border-radius: 50%;
   background: var(--mint);
-  box-shadow: 0 0 0 3px rgba(59, 227, 162, 0.12);
+  box-shadow: var(--focus-ring);
 }
 
 .side-foot {
@@ -422,8 +422,8 @@ onBeforeUnmount(() => {
 }
 
 .search-box:focus-within {
-  border-color: rgba(59, 227, 162, 0.55);
-  box-shadow: 0 0 0 3px rgba(59, 227, 162, 0.12);
+  border-color: var(--focus-line);
+  box-shadow: var(--focus-ring);
 }
 
 .search-icon {

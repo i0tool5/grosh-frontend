@@ -543,7 +543,7 @@ defineExpose({ refresh });
   height: 6px;
   border-radius: 50%;
   background: var(--mint);
-  box-shadow: 0 0 0 3px rgba(59, 227, 162, 0.12);
+  box-shadow: var(--focus-ring);
 }
 
 /* ---------- stat cards ---------- */
@@ -658,7 +658,7 @@ defineExpose({ refresh });
 
 .period-picker input:focus-visible,
 .period-picker select:focus-visible {
-  border-color: rgba(59, 227, 162, 0.55);
+  border-color: var(--focus-line);
   outline: none;
 }
 

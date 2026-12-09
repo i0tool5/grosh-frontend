@@ -267,8 +267,8 @@ async function sendSpending() {
 }
 
 .amount-wrap:focus-within {
-  border-color: rgba(59, 227, 162, 0.55);
-  box-shadow: 0 0 0 3px rgba(59, 227, 162, 0.12);
+  border-color: var(--focus-line);
+  box-shadow: var(--focus-ring);
 }
 
 .amount-wrap.input-error {

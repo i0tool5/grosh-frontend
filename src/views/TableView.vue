@@ -9,7 +9,7 @@ import {
 } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { ApiError, apiFetch } from '@/utils/api';
+import { ApiError, apiFetch, handleApiError } from '@/utils/api';
 import { fetchTotalSpent } from '@/utils/spendingStats';
 import AddSpendingModal from '@/components/AddSpendingModal.vue';
 import DeleteSpendingModal from '@/components/DeleteSpendingModal.vue';
@@ -93,12 +93,10 @@ async function loadSpendings(reset = true) {
     }
     total.value = data.count;
   } catch (err) {
-    console.error(err);
     if (seq === requestSeq) {
-      if (err instanceof ApiError && err.status === 401) {
-        router.push('/');
-      } else {
-        error.value = 'Could not load spendings. Please try again.';
+      const message = handleApiError(router, err, 'Could not load spendings. Please try again.');
+      if (message) {
+        error.value = message;
       }
     }
   } finally {
@@ -112,10 +110,7 @@ async function loadTotalSpentStats() {
   try {
     totalSpent.value = await fetchTotalSpent();
   } catch (err) {
-    console.error(err);
-    if (err instanceof ApiError && err.status === 401) {
-      router.push('/');
-    }
+    handleApiError(router, err);
   }
 }
 

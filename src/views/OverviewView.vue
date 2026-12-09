@@ -7,7 +7,7 @@ import {
 } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { ApiError, apiFetch } from '@/utils/api';
+import { ApiError, apiFetch, handleApiError } from '@/utils/api';
 import { fetchTotalSpent } from '@/utils/spendingStats';
 import AddSpendingModal from '@/components/AddSpendingModal.vue';
 import LedgerShell from '@/components/LedgerShell.vue';
@@ -43,10 +43,7 @@ async function loadRecordCount() {
     }
     records.value = Number(data.count) || 0;
   } catch (err) {
-    console.error(err);
-    if (err instanceof ApiError && err.status === 401) {
-      router.push('/');
-    }
+    handleApiError(router, err);
   } finally {
     summaryLoading.value = false;
   }
@@ -56,10 +53,7 @@ async function loadTotalSpent() {
   try {
     totalSpent.value = await fetchTotalSpent();
   } catch (err) {
-    console.error(err);
-    if (err instanceof ApiError && err.status === 401) {
-      router.push('/');
-    }
+    handleApiError(router, err);
   }
 }
 

@@ -7,7 +7,7 @@ import {
 } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { ApiError } from '@/utils/api';
+import { apiFetch, handleApiError } from '@/utils/api';
 import { entryTypeLabel } from '@/utils/entryVisuals';
 import { formatAmount } from '@/utils/format';
 import {
@@ -164,16 +164,18 @@ const topTypeLabel = computed(() => {
 });
 
 function handleRequestError(error, target) {
-  console.error(error);
-  if (error instanceof ApiError && error.status === 401) {
-    router.push('/');
+  const message = handleApiError(router, error, target === 'totals'
+    ? 'Could not load spending totals.'
+    : 'Could not load the type breakdown.');
+
+  if (!message) {
     return;
   }
 
   if (target === 'totals') {
-    totalsError.value = 'Could not load spending totals.';
+    totalsError.value = message;
   } else {
-    breakdownError.value = 'Could not load the type breakdown.';
+    breakdownError.value = message;
   }
 }
 

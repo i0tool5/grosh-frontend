@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 
 import AppIcon from '@/components/AppIcon.vue';
 import BaseModal from '@/components/BaseModal.vue';
-import { ApiError, apiFetch } from '@/utils/api';
+import { apiFetch, handleApiError } from '@/utils/api';
 import { entryTypeLabel, entryVisual } from '@/utils/entryVisuals';
 import { formatAmount, formatDate } from '@/utils/format';
 
@@ -48,12 +48,11 @@ async function confirmDelete() {
 
     emit('deleted', props.entry.id);
   } catch (err) {
-    console.error(err);
-    if (err instanceof ApiError && err.status === 401) {
-      emit('cancel');
-      router.push('/');
+    const message = handleApiError(router, err, 'Could not delete the spending. Please try again.');
+    if (message) {
+      emit('error', message);
     } else {
-      emit('error', 'Could not delete the spending. Please try again.');
+      emit('cancel');
     }
   } finally {
     deleting.value = false;

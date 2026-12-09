@@ -6,6 +6,25 @@ export class ApiError extends Error {
   }
 }
 
+export function isUnauthorized(err) {
+  return err instanceof ApiError && err.status === 401;
+}
+
+/**
+ * Handles API errors consistently: logs them, redirects to the login page
+ * on 401, and returns the message to show for any other error.
+ */
+export function handleApiError(router, err, fallbackMessage) {
+  console.error(err);
+
+  if (isUnauthorized(err)) {
+    router.push('/');
+    return null;
+  }
+
+  return fallbackMessage;
+}
+
 export async function getAuthHeaders() {
   if (window.keycloak.isTokenExpired()) {
     const isTokenUpdated = await window.keycloak.updateToken(300);

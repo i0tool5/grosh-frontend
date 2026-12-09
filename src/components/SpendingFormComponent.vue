@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref, useTemplateRef } from 'vue';
 import { useRouter } from 'vue-router';
 
 import AppIcon from '@/components/AppIcon.vue';
-import { ApiError, apiFetch } from '@/utils/api';
+import { apiFetch, handleApiError } from '@/utils/api';
 import { todayIso } from '@/utils/dates';
 
 const props = defineProps({
@@ -117,12 +117,10 @@ async function sendSpending() {
 
     emit('update');
   } catch (err) {
-    console.error(err);
-    if (err instanceof ApiError && err.status === 401) {
-      router.push('/');
-      return;
+    const message = handleApiError(router, err, 'Could not save the spending. Please try again.');
+    if (message) {
+      sendError.value = message;
     }
-    sendError.value = 'Could not save the spending. Please try again.';
   } finally {
     sending.value = false;
   }

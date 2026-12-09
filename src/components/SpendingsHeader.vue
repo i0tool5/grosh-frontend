@@ -79,15 +79,6 @@ const emit = defineEmits(['refresh']);
   font-size: 13px;
 }
 
-.dot-sep {
-  margin: 0 3px;
-  color: var(--dim);
-}
-
-.spent {
-  color: var(--coral);
-}
-
 .head-actions {
   display: flex;
   align-items: center;

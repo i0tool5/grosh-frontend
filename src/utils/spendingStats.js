@@ -142,10 +142,6 @@ export function periodValueMax(kind, now = new Date()) {
   return currentYearValue(now);
 }
 
-export function isCurrentPeriod(kind, value, now = new Date()) {
-  return value === periodValueMax(kind, now);
-}
-
 export function formatPeriodRange(range) {
   if (!range?.from || !range?.to) {
     return '';

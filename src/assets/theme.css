@@ -35,11 +35,6 @@
   --orange: #ff9f45;
   --lime: #c9d64f;
 
-  --ok: var(--mint);
-  --warn: var(--gold);
-  --bad: var(--coral);
-  --info: var(--blue);
-
   --disp: "audiowide", serif;
   --body: "audiowide", serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -127,11 +122,8 @@ svg {
   text-transform: uppercase;
 }
 
-.muted { color: var(--mut); }
 .dim { color: var(--dim); }
-.inc { color: var(--mint); }
 .exp { color: var(--coral); }
-.tra { color: var(--mut); }
 
 /* ---------- ambient backdrop ---------- */
 
@@ -343,12 +335,6 @@ svg {
   border-color: rgba(59, 227, 162, 0.4);
   background: var(--surf2);
   color: var(--mint2);
-}
-
-.icon-btn.danger:hover {
-  border-color: rgba(255, 107, 122, 0.45);
-  background: rgba(255, 107, 122, 0.1);
-  color: var(--coral);
 }
 
 .icon-btn.sm {

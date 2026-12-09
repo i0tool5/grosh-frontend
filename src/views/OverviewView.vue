@@ -1,6 +1,5 @@
 <script setup>
 import {
-  onBeforeMount,
   onMounted,
   ref,
   useTemplateRef,
@@ -8,7 +7,7 @@ import {
 import { useRouter } from 'vue-router';
 
 import { ApiError, apiFetch, handleApiError } from '@/utils/api';
-import { fetchTotalSpent } from '@/utils/spendingStats';
+import { useTotalSpent } from '@/composables/useTotalSpent';
 import AddSpendingModal from '@/components/AddSpendingModal.vue';
 import LedgerShell from '@/components/LedgerShell.vue';
 import SpendingsHeader from '@/components/SpendingsHeader.vue';
@@ -18,15 +17,9 @@ const router = useRouter();
 
 const spendingOverview = useTemplateRef('spending-overview');
 const records = ref(null);
-const totalSpent = ref(0);
+const { totalSpent, load: loadTotalSpent } = useTotalSpent();
 const summaryLoading = ref(false);
 const showAddModal = ref(false);
-
-onBeforeMount(() => {
-  if (window.keycloak === undefined || !window.keycloak.authenticated) {
-    router.push('/');
-  }
-});
 
 onMounted(() => {
   loadRecordCount();
@@ -49,22 +42,10 @@ async function loadRecordCount() {
   }
 }
 
-async function loadTotalSpent() {
-  try {
-    totalSpent.value = await fetchTotalSpent();
-  } catch (err) {
-    handleApiError(router, err);
-  }
-}
-
 function refreshAll() {
   loadRecordCount();
   loadTotalSpent();
   spendingOverview.value?.refresh();
-}
-
-function closeAddModal() {
-  showAddModal.value = false;
 }
 
 function onSpendingAdded() {
@@ -95,6 +76,6 @@ function onSpendingAdded() {
   <AddSpendingModal
     v-if="showAddModal"
     @added="onSpendingAdded"
-    @cancel="closeAddModal"
+    @cancel="showAddModal = false"
   />
 </template>

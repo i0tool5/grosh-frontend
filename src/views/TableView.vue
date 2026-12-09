@@ -1,7 +1,6 @@
 <script setup>
 import {
   computed,
-  onBeforeMount,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -10,7 +9,7 @@ import {
 import { useRouter } from 'vue-router';
 
 import { ApiError, apiFetch, handleApiError } from '@/utils/api';
-import { fetchTotalSpent } from '@/utils/spendingStats';
+import { useTotalSpent } from '@/composables/useTotalSpent';
 import AddSpendingModal from '@/components/AddSpendingModal.vue';
 import DeleteSpendingModal from '@/components/DeleteSpendingModal.vue';
 import EditSpendingModal from '@/components/EditSpendingModal.vue';
@@ -25,7 +24,7 @@ const PAGE_SIZE = 25;
 
 const entries = ref([]);
 const total = ref(0);
-const totalSpent = ref(0);
+const { totalSpent, load: loadTotalSpent } = useTotalSpent();
 const loading = ref(false);
 const error = ref('');
 const pendingDelete = ref(null);
@@ -43,15 +42,9 @@ watch(search, () => {
   searchTimer = setTimeout(() => loadSpendings(true), 300);
 });
 
-onBeforeMount(() => {
-  if (window.keycloak === undefined || !window.keycloak.authenticated) {
-    router.push('/');
-  }
-});
-
 onMounted(() => {
   loadSpendings();
-  loadTotalSpentStats();
+  loadTotalSpent();
 });
 
 onBeforeUnmount(() => {
@@ -106,21 +99,13 @@ async function loadSpendings(reset = true) {
   }
 }
 
-async function loadTotalSpentStats() {
-  try {
-    totalSpent.value = await fetchTotalSpent();
-  } catch (err) {
-    handleApiError(router, err);
-  }
-}
-
 function loadMore() {
   loadSpendings(false);
 }
 
 function refreshAll() {
   loadSpendings();
-  loadTotalSpentStats();
+  loadTotalSpent();
 }
 
 function requestDelete(entry) {
@@ -139,20 +124,16 @@ function cancelEdit() {
   pendingEdit.value = null;
 }
 
-function closeAddModal() {
-  showAddModal.value = false;
-}
-
 function onSpendingAdded() {
   showAddModal.value = false;
   loadSpendings();
-  loadTotalSpentStats();
+  loadTotalSpent();
 }
 
 function onSpendingUpdated() {
   pendingEdit.value = null;
   loadSpendings();
-  loadTotalSpentStats();
+  loadTotalSpent();
 }
 
 function onSpendingDeleted(id) {
@@ -208,7 +189,7 @@ function onDeleteError(message) {
   <AddSpendingModal
     v-if="showAddModal"
     @added="onSpendingAdded"
-    @cancel="closeAddModal"
+    @cancel="showAddModal = false"
   />
 
   <EditSpendingModal

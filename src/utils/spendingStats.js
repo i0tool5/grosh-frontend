@@ -213,3 +213,8 @@ export async function fetchSpendingStats({ from, to, groupBy } = {}) {
 export function sumStats(rows) {
   return rows.reduce((total, row) => total + (Number(row?.sum) || 0), 0);
 }
+
+export async function fetchTotalSpent() {
+  const rows = await fetchSpendingStats();
+  return sumStats(rows);
+}

@@ -8,6 +8,7 @@ import {
 import { useRouter } from 'vue-router';
 
 import { ApiError, apiFetch } from '@/utils/api';
+import { fetchTotalSpent } from '@/utils/spendingStats';
 import AddSpendingModal from '@/components/AddSpendingModal.vue';
 import LedgerShell from '@/components/LedgerShell.vue';
 import SpendingsHeader from '@/components/SpendingsHeader.vue';
@@ -17,6 +18,7 @@ const router = useRouter();
 
 const spendingOverview = useTemplateRef('spending-overview');
 const records = ref(null);
+const totalSpent = ref(0);
 const summaryLoading = ref(false);
 const showAddModal = ref(false);
 
@@ -26,7 +28,10 @@ onBeforeMount(() => {
   }
 });
 
-onMounted(loadRecordCount);
+onMounted(() => {
+  loadRecordCount();
+  loadTotalSpent();
+});
 
 async function loadRecordCount() {
   summaryLoading.value = true;
@@ -47,8 +52,20 @@ async function loadRecordCount() {
   }
 }
 
+async function loadTotalSpent() {
+  try {
+    totalSpent.value = await fetchTotalSpent();
+  } catch (err) {
+    console.error(err);
+    if (err instanceof ApiError && err.status === 401) {
+      router.push('/');
+    }
+  }
+}
+
 function refreshAll() {
   loadRecordCount();
+  loadTotalSpent();
   spendingOverview.value?.refresh();
 }
 
@@ -65,6 +82,7 @@ function onSpendingAdded() {
 <template>
   <LedgerShell
     :records="records"
+    :total-spent="totalSpent"
     addable
     show-summary
     @add="showAddModal = true"

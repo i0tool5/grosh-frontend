@@ -10,6 +10,7 @@ import {
 import { useRouter } from 'vue-router';
 
 import { ApiError, apiFetch } from '@/utils/api';
+import { fetchTotalSpent } from '@/utils/spendingStats';
 import AddSpendingModal from '@/components/AddSpendingModal.vue';
 import DeleteSpendingModal from '@/components/DeleteSpendingModal.vue';
 import EditSpendingModal from '@/components/EditSpendingModal.vue';
@@ -109,18 +110,11 @@ async function loadSpendings(reset = true) {
 
 async function loadTotalSpentStats() {
   try {
-    const data = await apiFetch('/spendings/stats');
-    if (!data || data.result.length == 0) {
-      throw new ApiError('Server returned an unexpected response');
-    }
-
-    totalSpent.value = Number(data.result[0]?.sum) || 0;
+    totalSpent.value = await fetchTotalSpent();
   } catch (err) {
     console.error(err);
     if (err instanceof ApiError && err.status === 401) {
       router.push('/');
-    } else {
-      error.value = 'Could not load total spending. Please try again.';
     }
   }
 }

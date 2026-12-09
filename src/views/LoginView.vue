@@ -12,7 +12,8 @@ import Keycloak from 'keycloak-js';
 
 import AlertBanner from '@/components/AlertBanner.vue';
 import AppIcon from '@/components/AppIcon.vue';
-import BrandMark from '@/components/BrandMark.vue';
+import Backdrop from '@/components/Backdrop.vue';
+import BrandLockup from '@/components/BrandLockup.vue';
 import VisualTile from '@/components/VisualTile.vue';
 
 const keycloak = new Keycloak({
@@ -56,18 +57,11 @@ async function register() {
 
 <template>
   <div class="login-shell">
-    <div class="aurora a1" />
-    <div class="aurora a2" />
-    <div class="aurora a3" />
-    <div class="grain" />
+    <Backdrop />
 
     <header class="login-top">
       <div class="brand">
-        <BrandMark :size="38" />
-        <div>
-          <b>Groshekeli</b>
-          <small>Personal ledger</small>
-        </div>
+        <BrandLockup />
       </div>
 
       <span class="secure-pill">
@@ -125,11 +119,7 @@ async function register() {
 
       <section class="card auth-card enter" aria-label="Sign in">
         <div class="auth-brand-mobile">
-          <BrandMark :size="34" />
-          <div>
-            <b>Groshekeli</b>
-            <small>Personal ledger</small>
-          </div>
+          <BrandLockup :size="34" compact />
         </div>
 
         <span class="overline auth-eyebrow">Welcome back</span>
@@ -205,24 +195,6 @@ async function register() {
   display: flex;
   align-items: center;
   gap: 11px;
-}
-
-.brand b {
-  display: block;
-  font-family: var(--disp);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.brand small {
-  display: block;
-  margin-top: 1px;
-  color: var(--dim);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
 }
 
 .secure-pill {
@@ -518,22 +490,6 @@ async function register() {
     margin-bottom: 22px;
     padding-bottom: 18px;
     border-bottom: 1px solid var(--line);
-  }
-
-  .auth-brand-mobile b {
-    display: block;
-    font-family: var(--disp);
-    font-size: 17px;
-    font-weight: 700;
-  }
-
-  .auth-brand-mobile small {
-    display: block;
-    color: var(--dim);
-    font-size: 9.5px;
-    font-weight: 600;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
   }
 
   .auth-card h2 {

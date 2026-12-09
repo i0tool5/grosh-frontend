@@ -8,7 +8,8 @@ import {
 import { RouterLink } from 'vue-router';
 
 import AppIcon from '@/components/AppIcon.vue';
-import BrandMark from '@/components/BrandMark.vue';
+import Backdrop from '@/components/Backdrop.vue';
+import BrandLockup from '@/components/BrandLockup.vue';
 import { formatAmount } from '@/utils/format';
 
 const props = defineProps({
@@ -78,18 +79,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="shell">
-    <div class="aurora a1" />
-    <div class="aurora a2" />
-    <div class="aurora a3" />
-    <div class="grain" />
+    <Backdrop />
 
     <aside class="sidebar">
       <div class="logo">
-        <BrandMark :size="38" />
-        <div class="logo-copy">
-          <b>Groshekeli</b>
-          <small>Personal ledger</small>
-        </div>
+        <BrandLockup />
       </div>
 
       <nav class="side-nav" aria-label="Primary">
@@ -214,24 +208,6 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 11px;
   padding: 2px 8px 18px;
-}
-
-.logo-copy b {
-  display: block;
-  font-family: var(--disp);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.logo-copy small {
-  display: block;
-  margin-top: 1px;
-  color: var(--dim);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
 }
 
 .side-nav {
@@ -546,7 +522,6 @@ onBeforeUnmount(() => {
     padding-bottom: 14px;
   }
 
-  .logo-copy,
   .nav-label,
   .nav-badge,
   .side-summary,

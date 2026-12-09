@@ -217,7 +217,7 @@ watch(
 </script>
 
 <template>
-  <div class="spendings">
+  <div class="spendings enter">
     <div class="toolbar">
       <div class="select-wrap">
         <select v-model="filterType" aria-label="Filter by type">
@@ -427,7 +427,7 @@ watch(
 
 <style lang="css" scoped>
 .spendings {
-  animation: fade-up 0.5s 0.05s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --enter-delay: 0.05s;
 }
 
 /* ---------- toolbar ---------- */
@@ -713,15 +713,6 @@ tbody tr:last-child td {
   padding: 15px 10px;
 }
 
-.sk {
-  display: block;
-  height: 12px;
-  border-radius: 6px;
-  background: linear-gradient(90deg, var(--surf2), var(--surf3), var(--surf2));
-  background-size: 200% 100%;
-  animation: shimmer 1.4s infinite;
-}
-
 .sk-xs { width: 34px; }
 .sk-sm { width: 58px; }
 .sk-md { width: 150px; }
@@ -742,10 +733,6 @@ tbody tr:last-child td {
 
 .sk-lines .sk-xs {
   width: 80px;
-}
-
-@keyframes shimmer {
-  to { background-position: -200% 0; }
 }
 
 /* ---------- empty ---------- */

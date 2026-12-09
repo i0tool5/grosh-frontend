@@ -297,7 +297,7 @@ defineExpose({ refresh });
 </script>
 
 <template>
-  <section class="overview" aria-label="Spending overview">
+  <section class="overview enter" aria-label="Spending overview">
     <div class="overview-head">
       <div>
         <h2>Spending pulse</h2>
@@ -498,7 +498,7 @@ defineExpose({ refresh });
   flex-direction: column;
   gap: 15px;
   margin-bottom: 22px;
-  animation: fade-up 0.5s 0.03s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --enter-delay: 0.03s;
 }
 
 .overview-head {
@@ -843,15 +843,7 @@ defineExpose({ refresh });
   font-size: 12.5px;
 }
 
-/* ---------- errors / skeletons ---------- */
-
-.sk {
-  display: block;
-  border-radius: 6px;
-  background: linear-gradient(90deg, var(--surf2), var(--surf3), var(--surf2));
-  background-size: 200% 100%;
-  animation: shimmer 1.4s infinite;
-}
+/* ---------- skeletons ---------- */
 
 .sk-value {
   width: 58%;
@@ -875,10 +867,6 @@ defineExpose({ refresh });
   width: 64px;
   height: 11px;
   margin-left: auto;
-}
-
-@keyframes shimmer {
-  to { background-position: -200% 0; }
 }
 
 /* ---------- responsive ---------- */

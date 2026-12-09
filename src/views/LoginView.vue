@@ -77,7 +77,7 @@ async function register() {
     </header>
 
     <main class="login-main">
-      <section class="intro" aria-label="About Groshekeli">
+      <section class="intro enter" aria-label="About Groshekeli">
         <span class="eyebrow"><i /> Personal ledger</span>
 
         <h1>Money,<br><em>clearly.</em></h1>
@@ -123,7 +123,7 @@ async function register() {
         </div>
       </section>
 
-      <section class="card auth-card" aria-label="Sign in">
+      <section class="card auth-card enter" aria-label="Sign in">
         <div class="auth-brand-mobile">
           <BrandMark :size="34" />
           <div>
@@ -257,7 +257,7 @@ async function register() {
 
 .intro {
   max-width: 580px;
-  animation: fade-up 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --enter-dur: 0.55s;
 }
 
 .eyebrow {
@@ -356,7 +356,8 @@ async function register() {
 
 .auth-card {
   padding: 30px;
-  animation: fade-up 0.55s 0.08s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --enter-dur: 0.55s;
+  --enter-delay: 0.08s;
 }
 
 .auth-card::before {

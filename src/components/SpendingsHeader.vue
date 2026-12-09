@@ -33,7 +33,7 @@ const emit = defineEmits(['refresh']);
 </script>
 
 <template>
-  <div class="page-head">
+  <div class="page-head enter">
     <div class="page-title">
       <h1>{{ props.title }}</h1>
       <p class="sub">
@@ -62,7 +62,6 @@ const emit = defineEmits(['refresh']);
   gap: 14px;
   margin-bottom: 20px;
   flex-wrap: wrap;
-  animation: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .page-title h1 {

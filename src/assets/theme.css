@@ -442,6 +442,14 @@ input[type="checkbox"] {
   to { transform: rotate(360deg); }
 }
 
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+
+.enter {
+  animation: fade-up var(--enter-dur, 0.5s) var(--enter-delay, 0s) cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
 .spinner {
   width: 22px;
   height: 22px;
@@ -455,6 +463,17 @@ input[type="checkbox"] {
   width: 14px;
   height: 14px;
   border-width: 2px;
+}
+
+/* ---------- skeletons ---------- */
+
+.sk {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--surf2), var(--surf3), var(--surf2));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

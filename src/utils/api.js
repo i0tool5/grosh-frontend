@@ -68,3 +68,20 @@ export async function apiFetch(path, options = {}) {
     throw new ApiError('Server returned an unexpected response', response.status);
   }
 }
+
+/**
+ * Returns `data` when it is a non-null object (optionally with the given
+ * keys), and throws otherwise — a useful guard after `apiFetch`, which
+ * resolves to `null` for endpoints that return an empty body.
+ */
+export function requireData(data, keys = []) {
+  if (!data || typeof data !== 'object') {
+    throw new ApiError('Server returned an unexpected response');
+  }
+
+  if (keys.some((key) => data[key] === undefined)) {
+    throw new ApiError('Server returned an unexpected response');
+  }
+
+  return data;
+}

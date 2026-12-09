@@ -6,7 +6,7 @@ import {
 } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { ApiError, apiFetch, handleApiError } from '@/utils/api';
+import { apiFetch, handleApiError, requireData } from '@/utils/api';
 import { useTotalSpent } from '@/composables/useTotalSpent';
 import AddSpendingModal from '@/components/AddSpendingModal.vue';
 import LedgerShell from '@/components/LedgerShell.vue';
@@ -31,10 +31,7 @@ async function loadRecordCount() {
 
   try {
     const data = await apiFetch('/spendings?limit=1&offset=0');
-    if (!data) {
-      throw new ApiError('Server returned an unexpected response');
-    }
-    records.value = Number(data.count) || 0;
+    records.value = Number(requireData(data).count) || 0;
   } catch (err) {
     handleApiError(router, err);
   } finally {

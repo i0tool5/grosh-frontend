@@ -8,7 +8,7 @@ import {
 } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { ApiError, apiFetch, handleApiError } from '@/utils/api';
+import { apiFetch, handleApiError, requireData } from '@/utils/api';
 import { useStaleRequest } from '@/composables/useStaleRequest';
 import { useTotalSpent } from '@/composables/useTotalSpent';
 import AddSpendingModal from '@/components/AddSpendingModal.vue';
@@ -63,10 +63,7 @@ async function retrieveData(limit, offset) {
   }
 
   const data = await apiFetch(`/spendings?${urlQuery}`);
-  if (!data) {
-    throw new ApiError('Server returned an unexpected response');
-  }
-  return data;
+  return requireData(data);
 }
 
 async function loadSpendings(reset = true) {

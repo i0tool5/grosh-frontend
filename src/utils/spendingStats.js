@@ -1,4 +1,4 @@
-import { ApiError, apiFetch } from '@/utils/api';
+import { apiFetch, requireData } from '@/utils/api';
 import {
   currentMonthValue,
   currentYearValue,
@@ -173,11 +173,7 @@ export async function fetchSpendingStats({ from, to, groupBy } = {}) {
   const query = params.toString();
   const data = await apiFetch(`/spendings/stats${query ? `?${query}` : ''}`);
 
-  if (!data || !Array.isArray(data.result)) {
-    throw new ApiError('Server returned an unexpected response');
-  }
-
-  return data.result;
+  return requireData(data, ['result']).result;
 }
 
 export function sumStats(rows) {

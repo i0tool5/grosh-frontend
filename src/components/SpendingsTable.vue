@@ -7,7 +7,6 @@ import {
   watch,
 } from 'vue';
 
-import AppIcon from '@/components/AppIcon.vue';
 import {
   entryTags,
   entryTypeLabel,
@@ -18,6 +17,8 @@ import {
   formatRelativeDate,
   formatSpendingAmount,
 } from '@/utils/format';
+import AppIcon from '@/components/AppIcon.vue';
+import VisualTile from '@/components/VisualTile.vue';
 
 const props = defineProps({
   entries: {
@@ -344,9 +345,7 @@ watch(
 
                 <td>
                   <div class="desc-wrap">
-                    <span class="tile" :style="{ '--c': row.visual.color }">
-                      <AppIcon :name="row.visual.icon" :size="16" />
-                    </span>
+                    <VisualTile :icon="row.visual.icon" :color="row.visual.color" />
                     <div class="desc">
                       <div class="d-note">{{ row.description || row.typeLabel }}</div>
                       <div class="d-sub">
@@ -637,19 +636,6 @@ tbody tr:last-child td {
   align-items: center;
   gap: 11px;
   min-width: 220px;
-}
-
-.tile {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--c) 13%, transparent);
-  color: var(--c);
 }
 
 .desc {

@@ -25,6 +25,7 @@ import {
 } from '@/utils/spendingStats';
 import AlertBanner from '@/components/AlertBanner.vue';
 import AppIcon from '@/components/AppIcon.vue';
+import VisualTile from '@/components/VisualTile.vue';
 
 const router = useRouter();
 
@@ -328,9 +329,7 @@ defineExpose({ refresh });
         :style="{ '--accent': card.accent }"
       >
         <div class="stat-top">
-          <span class="stat-tile">
-            <AppIcon :name="card.icon" :size="16" />
-          </span>
+          <VisualTile :icon="card.icon" :color="card.accent" :size="30" :icon-size="16" />
           <span class="overline">{{ card.label }}</span>
           <span
             v-if="card.delta !== null"
@@ -570,19 +569,6 @@ defineExpose({ refresh });
   display: flex;
   align-items: center;
   gap: 9px;
-}
-
-.stat-tile {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
 }
 
 .stat-top .overline {

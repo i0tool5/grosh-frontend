@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 
 import AppIcon from '@/components/AppIcon.vue';
 import BaseModal from '@/components/BaseModal.vue';
+import VisualTile from '@/components/VisualTile.vue';
 import { apiFetch, handleApiError } from '@/utils/api';
 import { entryTypeLabel, entryVisual } from '@/utils/entryVisuals';
 import { formatAmount, formatDate } from '@/utils/format';
@@ -73,9 +74,12 @@ async function confirmDelete() {
     </p>
 
     <div class="delete-summary">
-      <span class="tile" :style="{ '--c': entryVisual(props.entry).color }">
-        <AppIcon :name="entryVisual(props.entry).icon" :size="17" />
-      </span>
+      <VisualTile
+        :icon="entryVisual(props.entry).icon"
+        :color="entryVisual(props.entry).color"
+        :size="38"
+        :icon-size="17"
+      />
       <div class="summary-copy">
         <b>{{ props.entry.description || entryTypeLabel(props.entry) }}</b>
         <span>{{ entryTypeLabel(props.entry) }} · {{ formatDate(props.entry.date) }}</span>
@@ -118,19 +122,6 @@ async function confirmDelete() {
   border: 1px solid var(--line);
   border-radius: 13px;
   background: var(--bg1);
-}
-
-.tile {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--c) 13%, transparent);
-  color: var(--c);
 }
 
 .summary-copy {

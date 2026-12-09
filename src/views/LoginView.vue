@@ -13,6 +13,7 @@ import Keycloak from 'keycloak-js';
 import AlertBanner from '@/components/AlertBanner.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import BrandMark from '@/components/BrandMark.vue';
+import VisualTile from '@/components/VisualTile.vue';
 
 const keycloak = new Keycloak({
   url: `${window.location.protocol}//${window.location.host}/auth`,
@@ -88,27 +89,21 @@ async function register() {
 
         <ul class="feature-list">
           <li>
-            <span class="feature-tile mint">
-              <AppIcon name="list" :size="18" />
-            </span>
+            <VisualTile icon="list" color="var(--mint)" :size="40" :icon-size="18" class="feature-tile" />
             <div>
               <b>Every record, one place</b>
               <span>Search, filter and review your spending history.</span>
             </div>
           </li>
           <li>
-            <span class="feature-tile gold">
-              <AppIcon name="shield" :size="18" />
-            </span>
+            <VisualTile icon="shield" color="var(--gold)" :size="40" :icon-size="18" class="feature-tile" />
             <div>
               <b>Protected by Keycloak</b>
               <span>Single sign-on keeps access in trusted hands.</span>
             </div>
           </li>
           <li>
-            <span class="feature-tile violet">
-              <AppIcon name="sparkle" :size="18" />
-            </span>
+            <VisualTile icon="sparkle" color="var(--violet)" :size="40" :icon-size="18" class="feature-tile" />
             <div>
               <b>Fast entry, instant clarity</b>
               <span>Add a spending in seconds and stay on top of it.</span>
@@ -325,32 +320,7 @@ async function register() {
 }
 
 .feature-tile {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid;
   border-radius: 12px;
-}
-
-.feature-tile.mint {
-  border-color: rgba(59, 227, 162, 0.28);
-  background: rgba(59, 227, 162, 0.1);
-  color: var(--mint);
-}
-
-.feature-tile.gold {
-  border-color: rgba(242, 193, 78, 0.28);
-  background: rgba(242, 193, 78, 0.1);
-  color: var(--gold);
-}
-
-.feature-tile.violet {
-  border-color: rgba(157, 123, 255, 0.28);
-  background: rgba(157, 123, 255, 0.1);
-  color: var(--violet);
 }
 
 .feature-list b {

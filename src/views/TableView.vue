@@ -12,9 +12,9 @@ import { ApiError, apiFetch, handleApiError } from '@/utils/api';
 import { useStaleRequest } from '@/composables/useStaleRequest';
 import { useTotalSpent } from '@/composables/useTotalSpent';
 import AddSpendingModal from '@/components/AddSpendingModal.vue';
+import AlertBanner from '@/components/AlertBanner.vue';
 import DeleteSpendingModal from '@/components/DeleteSpendingModal.vue';
 import EditSpendingModal from '@/components/EditSpendingModal.vue';
-import ErrorBanner from '@/components/ErrorBanner.vue';
 import LedgerShell from '@/components/LedgerShell.vue';
 import SpendingsHeader from '@/components/SpendingsHeader.vue';
 import SpendingsTable from '@/components/SpendingsTable.vue';
@@ -171,7 +171,7 @@ function onDeleteError(message) {
       @refresh="refreshAll()"
     />
 
-    <ErrorBanner v-if="error" :message="error" @retry="loadSpendings()" />
+    <AlertBanner v-if="error" :message="error" show-retry @retry="loadSpendings()" />
 
     <SpendingsTable
       :entries="entries"

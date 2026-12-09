@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref, useTemplateRef } from 'vue';
 import { useRouter } from 'vue-router';
 
+import AlertBanner from '@/components/AlertBanner.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import { apiFetch, handleApiError } from '@/utils/api';
 import { todayIso } from '@/utils/dates';
@@ -129,10 +130,7 @@ async function sendSpending() {
 
 <template>
   <div class="spending-form">
-    <div v-if="sendError" class="form-alert">
-      <AppIcon name="alert" :size="16" />
-      <span>{{ sendError }}</span>
-    </div>
+    <AlertBanner v-if="sendError" :message="sendError" />
 
     <label class="field">
       <span class="field-label">Date</span>
@@ -341,24 +339,6 @@ async function sendSpending() {
   border-color: rgba(59, 227, 162, 0.45);
   background: rgba(59, 227, 162, 0.1);
   color: var(--mint2);
-}
-
-.form-alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid rgba(255, 107, 122, 0.3);
-  border-radius: 10px;
-  background: rgba(255, 107, 122, 0.08);
-  color: var(--coral);
-  font-size: 12.5px;
-  line-height: 1.5;
-}
-
-.form-alert :deep(svg) {
-  flex: none;
-  margin-top: 1px;
 }
 
 .form-actions {

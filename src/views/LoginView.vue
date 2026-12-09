@@ -10,6 +10,7 @@ import {
 
 import Keycloak from 'keycloak-js';
 
+import AlertBanner from '@/components/AlertBanner.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import BrandMark from '@/components/BrandMark.vue';
 
@@ -143,10 +144,7 @@ async function register() {
           in a minute.
         </p>
 
-        <div v-if="initError" class="form-alert">
-          <AppIcon name="alert" :size="16" />
-          <span>{{ initError }}</span>
-        </div>
+        <AlertBanner v-if="initError" :message="initError" class="auth-error" />
 
         <div v-if="initializing" class="auth-loading">
           <span class="spinner" />
@@ -442,23 +440,8 @@ async function register() {
   color: var(--mint);
 }
 
-.form-alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+.auth-error {
   margin-bottom: 14px;
-  padding: 10px 12px;
-  border: 1px solid rgba(255, 107, 122, 0.3);
-  border-radius: 10px;
-  background: rgba(255, 107, 122, 0.08);
-  color: var(--coral);
-  font-size: 12.5px;
-  line-height: 1.5;
-}
-
-.form-alert :deep(svg) {
-  flex: none;
-  margin-top: 1px;
 }
 
 .divider {

@@ -23,6 +23,7 @@ import {
   stepPeriodValue,
   sumStats,
 } from '@/utils/spendingStats';
+import AlertBanner from '@/components/AlertBanner.vue';
 import AppIcon from '@/components/AppIcon.vue';
 
 const router = useRouter();
@@ -312,11 +313,12 @@ defineExpose({ refresh });
       </span>
     </div>
 
-    <div v-if="totalsError" class="dash-error">
-      <AppIcon name="alert" :size="15" />
-      <span>{{ totalsError }}</span>
-      <button type="button" @click="loadTotals">Retry</button>
-    </div>
+    <AlertBanner
+      v-if="totalsError"
+      :message="totalsError"
+      show-retry
+      @retry="loadTotals"
+    />
 
     <div class="stat-grid">
       <article
@@ -453,11 +455,12 @@ defineExpose({ refresh });
         </div>
 
         <div class="breakdown-legend">
-          <div v-if="breakdownError" class="legend-message">
-            <AppIcon name="alert" :size="15" />
-            <span>{{ breakdownError }}</span>
-            <button type="button" @click="loadBreakdown">Retry</button>
-          </div>
+          <AlertBanner
+            v-if="breakdownError"
+            :message="breakdownError"
+            show-retry
+            @retry="loadBreakdown"
+          />
 
           <template v-else-if="breakdownLoading && !breakdownRows.length">
             <div v-for="row in 4" :key="`legend-sk-${row}`" class="legend-row is-skeleton">
@@ -854,27 +857,7 @@ defineExpose({ refresh });
   font-size: 12.5px;
 }
 
-.legend-message button,
-.dash-error button {
-  margin-left: auto;
-  color: var(--mint);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
 /* ---------- errors / skeletons ---------- */
-
-.dash-error {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 10px 13px;
-  border: 1px solid rgba(255, 107, 122, 0.28);
-  border-radius: 11px;
-  background: rgba(255, 107, 122, 0.07);
-  color: var(--coral);
-  font-size: 12.5px;
-}
 
 .sk {
   display: block;

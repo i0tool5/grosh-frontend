@@ -9,6 +9,7 @@ import {
 import { useRouter } from 'vue-router';
 
 import { ApiError, apiFetch, handleApiError } from '@/utils/api';
+import { useStaleRequest } from '@/composables/useStaleRequest';
 import { useTotalSpent } from '@/composables/useTotalSpent';
 import AddSpendingModal from '@/components/AddSpendingModal.vue';
 import DeleteSpendingModal from '@/components/DeleteSpendingModal.vue';
@@ -35,7 +36,7 @@ const search = ref('');
 const hasMore = computed(() => entries.value.length < total.value);
 
 let searchTimer = null;
-let requestSeq = 0;
+const { begin: beginRequest, isStale } = useStaleRequest();
 
 watch(search, () => {
   clearTimeout(searchTimer);
@@ -69,14 +70,14 @@ async function retrieveData(limit, offset) {
 }
 
 async function loadSpendings(reset = true) {
-  const seq = ++requestSeq;
+  const seq = beginRequest();
   loading.value = true;
   error.value = '';
 
   const offset = reset ? 0 : entries.value.length;
   try {
     const data = await retrieveData(PAGE_SIZE, offset);
-    if (seq !== requestSeq) {
+    if (isStale(seq)) {
       return;
     }
     if (reset) {
@@ -86,14 +87,14 @@ async function loadSpendings(reset = true) {
     }
     total.value = data.count;
   } catch (err) {
-    if (seq === requestSeq) {
+    if (!isStale(seq)) {
       const message = handleApiError(router, err, 'Could not load spendings. Please try again.');
       if (message) {
         error.value = message;
       }
     }
   } finally {
-    if (seq === requestSeq) {
+    if (!isStale(seq)) {
       loading.value = false;
     }
   }

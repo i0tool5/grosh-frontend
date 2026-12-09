@@ -8,6 +8,7 @@ import {
 import { useRouter } from 'vue-router';
 
 import { apiFetch, handleApiError } from '@/utils/api';
+import { useStaleRequest } from '@/composables/useStaleRequest';
 import { entryTypeLabel } from '@/utils/entryVisuals';
 import { formatAmount } from '@/utils/format';
 import {
@@ -78,8 +79,8 @@ const breakdownRows = ref([]);
 const breakdownLoading = ref(false);
 const breakdownError = ref('');
 
-let totalsRequest = 0;
-let breakdownRequest = 0;
+const totalsRequests = useStaleRequest();
+const breakdownRequests = useStaleRequest();
 
 const hasTotals = computed(() => Object.keys(totals.value).length > 0);
 
@@ -180,7 +181,7 @@ function handleRequestError(error, target) {
 }
 
 async function loadTotals() {
-  const request = ++totalsRequest;
+  const request = totalsRequests.begin();
   totalsLoading.value = true;
   totalsError.value = '';
 
@@ -198,17 +199,17 @@ async function loadTotals() {
       return [meta.kind, { value: sumStats(rows), previous: sumStats(previousRows) }];
     }));
 
-    if (request !== totalsRequest) {
+    if (totalsRequests.isStale(request)) {
       return;
     }
 
     totals.value = Object.fromEntries(results);
   } catch (error) {
-    if (request === totalsRequest) {
+    if (!totalsRequests.isStale(request)) {
       handleRequestError(error, 'totals');
     }
   } finally {
-    if (request === totalsRequest) {
+    if (!totalsRequests.isStale(request)) {
       totalsLoading.value = false;
     }
   }
@@ -248,7 +249,7 @@ function buildBreakdownRows(rows) {
 }
 
 async function loadBreakdown() {
-  const request = ++breakdownRequest;
+  const request = breakdownRequests.begin();
   breakdownLoading.value = true;
   breakdownError.value = '';
 
@@ -258,17 +259,17 @@ async function loadBreakdown() {
       groupBy: 'type',
     });
 
-    if (request !== breakdownRequest) {
+    if (breakdownRequests.isStale(request)) {
       return;
     }
 
     breakdownRows.value = buildBreakdownRows(rows);
   } catch (error) {
-    if (request === breakdownRequest) {
+    if (!breakdownRequests.isStale(request)) {
       handleRequestError(error, 'breakdown');
     }
   } finally {
-    if (request === breakdownRequest) {
+    if (!breakdownRequests.isStale(request)) {
       breakdownLoading.value = false;
     }
   }
